@@ -1,0 +1,2940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Navlog">
+<meta name="theme-color" content="#1b3348">
+<title>Navlog Builder</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<style>:root {
+  --ink: #1c1915;
+  --muted: #5e584e;
+  --paper: #f6f1e6;
+  --paper-2: #efe7d6;
+  --rule: #2a261f;
+  --line: #c9bfae;
+  --band: #1b3348;
+  --band-2: #274862;
+  --calc: #10283d;
+  --stamp: #9c2430;
+  --warn: #8d1d1d;
+  --ok: #1d5c34;
+  --focus: #1d4e89;
+  --desk: #b7c3cc;
+  --sample: #f3e2b8;
+  --brass: #8a5a12;
+  --dock: 268px;
+  color-scheme: light;
+  font-family: "Avenir Next", Avenir, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--desk);
+  color: var(--ink);
+  padding-bottom: calc(var(--dock) + env(safe-area-inset-bottom));
+  -webkit-text-size-adjust: 100%;
+}
+body.teach-closed { --dock: 52px; }
+button, input, textarea, select { font: inherit; color: inherit; touch-action: manipulation; }
+button { cursor: pointer; }
+
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px calc(10px + env(safe-area-inset-top));
+  background: #142838;
+  color: #f4efe4;
+}
+.brand { display: flex; flex-direction: column; margin-right: 8px; min-width: 140px; }
+.brand strong { font-size: 18px; letter-spacing: 0.02em; }
+.brand span { font-size: 12px; color: #d5dbe2; }
+.toolbar button, .filebtn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #8ea0b3;
+  background: #f6f1e6;
+  color: #142838;
+  font-weight: 650;
+}
+.toolbar button.primary { background: #e7c27a; border-color: #e7c27a; }
+.filebtn { display: inline-flex; align-items: center; }
+
+.portrait-hint, .banner {
+  margin: 10px 12px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff8e8;
+  color: #3d3424;
+  border: 1px solid #e0c98a;
+}
+.banner.warn { background: #fde8e4; border-color: #e3b2a8; }
+.banner a { color: var(--focus); }
+.portrait-hint { display: none; }
+@media (max-width: 900px) and (orientation: portrait) {
+  .portrait-hint { display: block; }
+}
+
+.sheet {
+  margin: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--rule);
+  box-shadow: 0 12px 30px rgba(20, 30, 40, 0.18);
+  padding: 12px 12px 16px;
+  position: relative;
+}
+.sheet-top { position: relative; text-align: center; padding: 4px 70px 8px; }
+.sheet-top h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: 0.16em;
+  font-weight: 750;
+}
+.rev { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+.stamp {
+  position: absolute;
+  right: 0;
+  top: 0;
+  border: 3px solid var(--stamp);
+  color: var(--stamp);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 4px 8px;
+  transform: rotate(-8deg);
+  background: transparent;
+}
+.idline, .planbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: end;
+  margin: 8px 0;
+}
+.idline label, .planbar label, .fields label, .fuel-row label, .stack label, .fix-edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  min-width: 0;
+}
+.aircraft-type { font-size: 14px; font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: 0; }
+.poh-note { flex: 1 1 220px; font-size: 12px; color: var(--brass); text-transform: none; letter-spacing: 0; font-weight: 650; }
+.seg { display: flex; gap: 4px; }
+.seg button { min-height: 40px; min-width: 74px; border: 1px solid var(--rule); background: transparent; }
+.seg button[aria-pressed="true"] { background: var(--band); color: white; }
+
+.airports { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 760px) { .airports { grid-template-columns: 1fr; } }
+.airport { border: 1px solid var(--rule); padding: 8px; background: #fbf7ef; }
+.airport h2 { margin: 0 0 6px; font-size: 13px; letter-spacing: 0.14em; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+.airport textarea { min-height: 44px; max-height: 72px; resize: vertical; }
+
+.sheet input, .sheet textarea, .fix-edit input, dialog input, dialog textarea, dialog select {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 4px;
+  padding: 6px 4px;
+  font-size: 16px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+.sheet input:focus, .sheet textarea:focus, .fix-edit input:focus, dialog input:focus, dialog textarea:focus {
+  outline: 2px solid var(--focus);
+  background: white;
+  border-color: var(--focus);
+}
+.unit { font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0; }
+
+.swipe { margin: 8px 0 4px; color: var(--muted); font-size: 12px; }
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--rule); }
+table { border-collapse: collapse; min-width: 1480px; width: 100%; }
+th, td { border: 1px solid var(--rule); vertical-align: top; padding: 2px; background: var(--paper); }
+thead th {
+  background: var(--band);
+  color: #f4efe4;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-align: left;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+thead tr.subhead th { background: var(--band-2); font-weight: 550; font-size: 10px; letter-spacing: 0.02em; }
+th.cp, td.cp { position: sticky; left: 0; z-index: 1; min-width: 168px; background: var(--paper-2); }
+thead th.cp { z-index: 2; background: var(--band); }
+tr.is-selected td { background: #e5eef6; }
+tr.is-selected td.cp { background: #d5e4f2; }
+tr.is-bad td.alt { box-shadow: inset 3px 0 0 var(--warn); }
+.cp-name { font-weight: 750; font-size: 15px; padding: 4px; }
+.cp-sub, .fine, .cp-kind { color: var(--muted); font-size: 12px; text-transform: none; letter-spacing: 0; padding: 0 4px 4px; }
+.actions { display: flex; gap: 4px; padding: 4px; }
+.mini, .planbar > button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-weight: 700;
+}
+.stack { display: flex; flex-direction: column; gap: 2px; min-width: 86px; }
+.calc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 36px;
+  padding: 2px 2px 2px 4px;
+  color: var(--calc);
+  font-weight: 700;
+}
+.num { font-variant-numeric: tabular-nums; }
+.i {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--focus);
+  background: white;
+  color: var(--focus);
+  font-weight: 750;
+  font-family: Georgia, "Iowan Old Style", serif;
+  font-style: italic;
+}
+.is-sample { background: var(--sample); }
+.is-manual { box-shadow: inset 0 -2px 0 var(--brass); }
+.vfr {
+  display: inline-block;
+  margin: 2px 4px 4px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.vfr.ok { background: #d9eadf; color: var(--ok); }
+.vfr.bad { background: #f8d4d0; color: var(--warn); }
+.vfr.na { background: #ece7dc; color: var(--muted); }
+.pre { white-space: pre-line; font-weight: 650; }
+.addrow { margin: 8px 0; }
+.addrow button { min-height: 44px; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--rule); background: white; font-weight: 700; }
+
+.sheet-bottom { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between; margin-top: 10px; }
+.totals-note { color: var(--muted); font-size: 13px; max-width: 420px; }
+.fuelbox { width: min(460px, 100%); border: 2px solid var(--rule); background: #fbf7ef; }
+.fuelbox h3 { margin: 0; background: var(--band); color: #f4efe4; padding: 6px 8px; letter-spacing: 0.14em; font-size: 14px; }
+.fuel-row { display: grid; grid-template-columns: 1fr 120px; gap: 8px; align-items: center; padding: 4px 8px; border-top: 1px solid var(--line); }
+.fuel-row strong { font-variant-numeric: tabular-nums; text-align: right; }
+.fuel-row input { text-align: right; background: white; border-color: var(--line); }
+.is-short { color: var(--warn); }
+.sheet-foot {
+  margin: 12px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.01em;
+}
+
+.teach {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--dock);
+  z-index: 30;
+  background: #fbf7ef;
+  border-top: 3px solid var(--band);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.16);
+  display: flex;
+  flex-direction: column;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.teach-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--band);
+  color: white;
+  min-height: 44px;
+}
+.teach-bar button { min-height: 36px; border: 0; border-radius: 6px; padding: 6px 10px; background: #e7c27a; color: #142838; font-weight: 750; }
+.teach-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(260px, 0.8fr); gap: 10px; padding: 8px 10px; overflow: auto; }
+@media (max-width: 800px) { .teach-body { grid-template-columns: 1fr; } }
+body.teach-closed .teach-body { display: none; }
+#teach-copy h3 { margin: 0 0 6px; font-size: 16px; }
+#teach-copy p { margin: 0 0 8px; font-size: 15px; line-height: 1.35; }
+#teach-copy pre, .formula {
+  margin: 0;
+  padding: 8px;
+  background: #1b3348;
+  color: #f4efe4;
+  border-radius: 6px;
+  overflow: auto;
+  font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+#teach-svg svg { width: 100%; height: auto; max-height: 220px; background: #f7f3ea; border: 1px solid var(--line); }
+.fix-edit { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.legend { display: flex; gap: 10px; font-size: 12px; color: var(--muted); margin-top: 4px; }
+.swatch { display: inline-block; width: 10px; height: 10px; margin-right: 4px; vertical-align: middle; }
+.swatch.track { background: #1d4e89; }
+.swatch.nose { background: #1c1915; }
+.swatch.wind { background: #9c2430; }
+
+dialog { border: 2px solid var(--rule); background: var(--paper); color: var(--ink); width: min(560px, calc(100vw - 24px)); padding: 0; }
+dialog::backdrop { background: rgba(20, 30, 40, 0.45); }
+dialog header { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; background: var(--band); color: white; }
+dialog header h3 { margin: 0; font-size: 16px; }
+dialog header button { min-height: 36px; border: 0; border-radius: 6px; background: #e7c27a; color: #142838; font-weight: 750; }
+dialog .body { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+dialog .rowbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--rule); background: white; font-weight: 700; }
+.cardgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.warncopy { color: var(--brass); font-weight: 650; font-size: 14px; }
+.loglist { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow: auto; }
+.loglist button { text-align: left; }
+
+@media print {
+  @page { size: letter landscape; margin: 0.28in; }
+  body { background: white; padding: 0; }
+  .toolbar, .teach, .portrait-hint, .noprint, dialog, .swipe, .actions, .i, .addrow { display: none !important; }
+  .sheet { margin: 0; box-shadow: none; border: 1px solid black; zoom: 0.62; }
+  .sheet input, .sheet textarea { font-size: 8px; padding: 0; border: 0; }
+  thead th, th.cp, td.cp { position: static; }
+  table { min-width: 0; }
+  .banner { margin: 0 0 4px; padding: 2px 4px; font-size: 8px; }
+  a { color: black; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>(() => {
+  // src/diagram.js
+  function esc(s) {
+    return String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+  }
+  function windTriangleSvg(leg) {
+    if (!leg || !leg.tri || leg.tri.impossible || !Number.isFinite(leg.tas) || !Number.isFinite(leg.gs)) {
+      const why = leg && leg.tri && leg.tri.impossible ? "No heading will hold this course in this wind." : "Add a true course, a true airspeed, and a wind. The triangle draws itself.";
+      return `<svg viewBox="0 0 360 240" role="img" aria-label="${esc(why)}">
+      <rect width="360" height="240" fill="#f7f3ea"></rect>
+      <circle cx="180" cy="112" r="70" fill="none" stroke="#1b3348" stroke-width="1.5"></circle>
+      <text x="180" y="48" text-anchor="middle" font-size="14" fill="#1b3348" font-family="Helvetica, Arial, sans-serif">N</text>
+      <text x="180" y="210" text-anchor="middle" font-size="13" fill="#3a342c" font-family="Helvetica, Arial, sans-serif">${esc(why)}</text>
+    </svg>`;
+    }
+    const tas = leg.tas;
+    const gs = leg.gs;
+    const wind = leg.windKt;
+    const th = leg.thExact * Math.PI / 180;
+    const wd = leg.windFrom * Math.PI / 180;
+    const scale = 108 / Math.max(tas, gs, wind, 1);
+    const ox = 150;
+    const oy = 128;
+    const airE = tas * Math.sin(th) * scale;
+    const airN = tas * Math.cos(th) * scale;
+    const windE = -wind * Math.sin(wd) * scale;
+    const windN = -wind * Math.cos(wd) * scale;
+    const hx = ox + airE;
+    const hy = oy - airN;
+    const gx = hx + windE;
+    const gy = hy - windN;
+    const wca = leg.wcaLabel || "";
+    const label = `True course ${Math.round(leg.tcExact)}\xB0, true heading ${Math.round(leg.thExact)}\xB0, wind from ${leg.windFrom} at ${wind}, groundspeed ${gs.toFixed(0)} knots, correction ${wca}.`;
+    return `<svg viewBox="0 0 360 240" role="img" aria-label="${esc(label)}">
+    <rect width="360" height="240" fill="#f7f3ea"></rect>
+    <text x="16" y="22" font-size="12" fill="#1b3348" font-family="Helvetica, Arial, sans-serif">N</text>
+    <line x1="22" y1="28" x2="22" y2="58" stroke="#1b3348" stroke-width="1.5"></line>
+    <polygon points="22,24 17,34 27,34" fill="#1b3348"></polygon>
+    <line x1="${ox}" y1="${oy}" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="#1d4e89" stroke-width="3"></line>
+    <line x1="${ox}" y1="${oy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}" stroke="#1c1915" stroke-width="2.5"></line>
+    <line x1="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" x2="${gx.toFixed(1)}" y2="${gy.toFixed(1)}" stroke="#9c2430" stroke-width="2.5"></line>
+    <polygon points="${arrowHead(hx, hy, gx, gy)}" fill="#9c2430"></polygon>
+    <polygon points="${arrowHead(ox, oy, gx, gy)}" fill="#1d4e89"></polygon>
+    <circle cx="${ox}" cy="${oy}" r="3.5" fill="#1c1915"></circle>
+    <text x="248" y="28" font-size="12" fill="#1d4e89" font-family="Helvetica, Arial, sans-serif">Track ${esc(String(leg.tcRounded))}\xB0</text>
+    <text x="248" y="46" font-size="12" fill="#1c1915" font-family="Helvetica, Arial, sans-serif">Nose ${esc(String(leg.thRounded))}\xB0</text>
+    <text x="248" y="64" font-size="12" fill="#9c2430" font-family="Helvetica, Arial, sans-serif">Wind ${esc(String(leg.windFrom))}\xB0/${esc(String(wind))}</text>
+    <text x="248" y="82" font-size="12" fill="#1c1915" font-family="Helvetica, Arial, sans-serif">WCA ${esc(wca)}</text>
+    <text x="248" y="100" font-size="12" fill="#1d4e89" font-family="Helvetica, Arial, sans-serif">GS ${esc(gs.toFixed(0))} kt</text>
+    <text x="248" y="118" font-size="12" fill="#1c1915" font-family="Helvetica, Arial, sans-serif">TAS ${esc(tas.toFixed(0))} kt</text>
+  </svg>`;
+  }
+  function arrowHead(x1, y1, x2, y2) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const len = 9;
+    const a = ang + Math.PI * 0.85;
+    const b = ang - Math.PI * 0.85;
+    const p1 = [x2 + len * Math.cos(a), y2 + len * Math.sin(a)];
+    const p2 = [x2 + len * Math.cos(b), y2 + len * Math.sin(b)];
+    return `${x2.toFixed(1)},${y2.toFixed(1)} ${p1[0].toFixed(1)},${p1[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+  }
+
+  // src/navmath.js
+  var EARTH_RADIUS_NM = 180 * 60 / Math.PI;
+  var DEG = Math.PI / 180;
+  var T0_K = 288.15;
+  var LAPSE_K_PER_FT = 19812e-7;
+  var PRESSURE_EXPONENT = 5.25588;
+  var FT_PER_THETA = T0_K / LAPSE_K_PER_FT;
+  function wrap360(deg) {
+    if (!Number.isFinite(deg)) return null;
+    const x = deg % 360;
+    return x < 0 ? x + 360 : x;
+  }
+  function wrap180(deg) {
+    const x = wrap360(deg);
+    if (x == null) return null;
+    return x > 180 ? x - 360 : x;
+  }
+  function roundHalfAway(n2) {
+    if (!Number.isFinite(n2)) return null;
+    const r = Math.round(Math.abs(n2));
+    if (r === 0) return 0;
+    return n2 < 0 ? -r : r;
+  }
+  function pressureAltitudeFt(indicatedFt, altimeterInHg) {
+    if (!Number.isFinite(indicatedFt) || !Number.isFinite(altimeterInHg)) return null;
+    return indicatedFt + (29.92 - altimeterInHg) * 1e3;
+  }
+  function atmosphere(paFt, oatC) {
+    if (!Number.isFinite(paFt) || !Number.isFinite(oatC)) return null;
+    const thetaIsa = 1 - LAPSE_K_PER_FT / T0_K * paFt;
+    if (!(thetaIsa > 0)) return null;
+    const delta = thetaIsa ** PRESSURE_EXPONENT;
+    const theta = (oatC + 273.15) / T0_K;
+    if (!(theta > 0)) return null;
+    const sigma = delta / theta;
+    const densityAltitudeFt = FT_PER_THETA * (1 - sigma ** (1 / (PRESSURE_EXPONENT - 1)));
+    return {
+      delta,
+      theta,
+      sigma,
+      densityAltitudeFt,
+      isaC: 15 - LAPSE_K_PER_FT * paFt
+    };
+  }
+  function tasFromCasKt(casKt, paFt, oatC) {
+    if (!Number.isFinite(casKt) || casKt <= 0) return null;
+    const a = atmosphere(paFt, oatC);
+    if (!a || !(a.sigma > 0)) return null;
+    return casKt / Math.sqrt(a.sigma);
+  }
+  function windTriangle({ trueCourseDeg, windFromDeg, windKt, tasKt }) {
+    if (![trueCourseDeg, windFromDeg, windKt, tasKt].every(Number.isFinite)) return null;
+    if (!(tasKt > 0) || windKt < 0) return null;
+    const tc = wrap360(trueCourseDeg);
+    const wd = wrap360(windFromDeg);
+    if (windKt === 0) {
+      return {
+        impossible: false,
+        windAngleDeg: 0,
+        wcaDeg: 0,
+        trueHeadingDeg: tc,
+        gsKt: tasKt,
+        reason: null
+      };
+    }
+    const windAngleDeg = wrap180(wd - tc);
+    const sinArg = Math.sin(windAngleDeg * DEG) * (windKt / tasKt);
+    if (Math.abs(sinArg) > 1) {
+      return {
+        impossible: true,
+        windAngleDeg,
+        wcaDeg: null,
+        trueHeadingDeg: null,
+        gsKt: null,
+        reason: "crosswind"
+      };
+    }
+    const wcaDeg = Math.asin(sinArg) / DEG;
+    const gsKt = tasKt * Math.cos(wcaDeg * DEG) - windKt * Math.cos(windAngleDeg * DEG);
+    if (!(gsKt > 0)) {
+      return {
+        impossible: true,
+        windAngleDeg,
+        wcaDeg,
+        trueHeadingDeg: null,
+        gsKt: null,
+        reason: "no-progress"
+      };
+    }
+    return {
+      impossible: false,
+      windAngleDeg,
+      wcaDeg,
+      trueHeadingDeg: wrap360(tc + wcaDeg),
+      gsKt,
+      reason: null
+    };
+  }
+  function trackFromHeading(trueHeadingDeg, tasKt, windFromDeg, windKt) {
+    if (![trueHeadingDeg, tasKt, windFromDeg, windKt].every(Number.isFinite)) return null;
+    const th = trueHeadingDeg * DEG;
+    const wd = windFromDeg * DEG;
+    const east = tasKt * Math.sin(th) - windKt * Math.sin(wd);
+    const north = tasKt * Math.cos(th) - windKt * Math.cos(wd);
+    const gsKt = Math.hypot(east, north);
+    if (!(gsKt > 0)) return { gsKt: 0, trueCourseDeg: null };
+    return { gsKt, trueCourseDeg: wrap360(Math.atan2(east, north) / DEG) };
+  }
+  function applyWestCorrection(baseDeg, westDeg) {
+    if (!Number.isFinite(baseDeg) || !Number.isFinite(westDeg)) return null;
+    return wrap360(baseDeg + westDeg);
+  }
+  function magneticCourseDeg(trueCourseDeg, variationWestDeg) {
+    return applyWestCorrection(trueCourseDeg, variationWestDeg);
+  }
+  function vfrCruisingAltitude({ altitudeMslFt, surfaceFt, magneticCourseDeg: mcIn }) {
+    if (![altitudeMslFt, surfaceFt, mcIn].every(Number.isFinite)) {
+      return { applies: false, ok: null, reason: "missing", agl: null };
+    }
+    const agl = altitudeMslFt - surfaceFt;
+    if (agl < 0) return { applies: false, ok: false, agl, reason: "below-surface" };
+    if (altitudeMslFt >= 18e3) return { applies: false, ok: null, agl, reason: "class-a" };
+    if (agl <= 3e3) return { applies: false, ok: true, agl, reason: "at-or-below-3000-agl" };
+    const mc = wrap360(mcIn);
+    const eastbound = mc < 180;
+    const thousand = Math.round((altitudeMslFt - 500) / 1e3);
+    const canonical = thousand * 1e3 + 500;
+    const onLevel = Math.abs(altitudeMslFt - canonical) < 0.5 && canonical >= 500;
+    const odd = onLevel && Math.abs(thousand) % 2 === 1;
+    const ok = onLevel && (eastbound ? odd : !odd);
+    return {
+      applies: true,
+      ok,
+      agl,
+      magneticCourseDeg: mc,
+      eastbound,
+      reason: ok ? "ok" : "wrong-altitude",
+      expected: eastbound ? "odd thousand + 500" : "even thousand + 500"
+    };
+  }
+  function greatCircle(lat1, lon1, lat2, lon2) {
+    if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return null;
+    const \u03C61 = lat1 * DEG;
+    const \u03C62 = lat2 * DEG;
+    const d\u03C6 = (lat2 - lat1) * DEG;
+    const d\u03BB = (lon2 - lon1) * DEG;
+    const h = Math.sin(d\u03C6 / 2) ** 2 + Math.cos(\u03C61) * Math.cos(\u03C62) * Math.sin(d\u03BB / 2) ** 2;
+    const distanceNm = 2 * EARTH_RADIUS_NM * Math.asin(Math.min(1, Math.sqrt(Math.max(0, h))));
+    const y = Math.sin(d\u03BB) * Math.cos(\u03C62);
+    const x = Math.cos(\u03C61) * Math.sin(\u03C62) - Math.sin(\u03C61) * Math.cos(\u03C62) * Math.cos(d\u03BB);
+    return { distanceNm, trueCourseDeg: wrap360(Math.atan2(y, x) / DEG) };
+  }
+  function deviationFromCard(magneticHeadingDeg, card) {
+    if (!Number.isFinite(magneticHeadingDeg) || !card) return null;
+    const h = wrap360(magneticHeadingDeg);
+    const lo = Math.floor(h / 30) * 30;
+    const hi = (lo + 30) % 360;
+    const t = (h - lo) / 30;
+    const vlo = numOrZero(card[String(lo)]);
+    const vhi = numOrZero(card[String(hi)]);
+    return vlo + (vhi - vlo) * t;
+  }
+  function legMinutes(distanceNm, gsKt) {
+    if (!Number.isFinite(distanceNm) || !(gsKt > 0)) return null;
+    return distanceNm / gsKt * 60;
+  }
+  function fuelFromMinutes(minutes, gph) {
+    if (!Number.isFinite(minutes) || !Number.isFinite(gph) || gph < 0) return null;
+    return minutes / 60 * gph;
+  }
+  function interpAngle(fromDeg, toDeg, t) {
+    if (![fromDeg, toDeg, t].every(Number.isFinite)) return null;
+    return wrap360(fromDeg + wrap180(toDeg - fromDeg) * t);
+  }
+  function interpolateAloft(lower, upper, altitudeFt) {
+    if (!lower || !upper) return null;
+    const span = upper.altFt - lower.altFt;
+    if (!(span > 0) || !Number.isFinite(altitudeFt)) return null;
+    const t = (altitudeFt - lower.altFt) / span;
+    const dir = lower.dir == null || upper.dir == null ? null : interpAngle(lower.dir, upper.dir, t);
+    const spd = lower.spd + (upper.spd - lower.spd) * t;
+    const temp = lower.temp == null || upper.temp == null ? null : lower.temp + (upper.temp - lower.temp) * t;
+    return { dir, spd, temp, t };
+  }
+  function windAtAltitude(levels, altFt) {
+    const usable = (levels || []).filter((l) => Number.isFinite(l.altFt) && Number.isFinite(l.spd)).map((l) => ({
+      altFt: l.altFt,
+      dir: l.lightVariable || l.dir == null ? null : l.dir,
+      spd: l.spd,
+      temp: l.tempC == null ? l.temp == null ? null : l.temp : l.tempC
+    })).sort((a, b) => a.altFt - b.altFt);
+    if (!usable.length || !Number.isFinite(altFt)) return null;
+    if (altFt <= usable[0].altFt) {
+      return {
+        dir: usable[0].dir,
+        spd: usable[0].spd,
+        temp: usable[0].temp,
+        extrapolated: altFt < usable[0].altFt - 1,
+        bracket: "at-or-below",
+        lower: usable[0].altFt,
+        upper: usable[0].altFt,
+        t: 0
+      };
+    }
+    const last = usable[usable.length - 1];
+    if (altFt >= last.altFt) {
+      return {
+        dir: last.dir,
+        spd: last.spd,
+        temp: last.temp,
+        extrapolated: altFt > last.altFt + 1,
+        bracket: "at-or-above",
+        lower: last.altFt,
+        upper: last.altFt,
+        t: 1
+      };
+    }
+    let lo = usable[0];
+    let hi = usable[1];
+    for (let i = 0; i < usable.length - 1; i++) {
+      if (altFt >= usable[i].altFt && altFt <= usable[i + 1].altFt) {
+        lo = usable[i];
+        hi = usable[i + 1];
+      }
+    }
+    const filledLo = { ...lo, dir: lo.dir ?? hi.dir };
+    const filledHi = { ...hi, dir: hi.dir ?? lo.dir };
+    const v = interpolateAloft(filledLo, filledHi, altFt);
+    return { ...v, extrapolated: false, bracket: "between", lower: lo.altFt, upper: hi.altFt };
+  }
+  function formatClock(minutesFromMidnight) {
+    if (!Number.isFinite(minutesFromMidnight)) return null;
+    let m = Math.round(minutesFromMidnight);
+    m = (m % 1440 + 1440) % 1440;
+    const hh = Math.floor(m / 60);
+    const mm = m % 60;
+    return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`;
+  }
+  function parseClock(hhmm) {
+    if (typeof hhmm !== "string") return null;
+    const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const hh = parseInt(m[1], 10);
+    const mm = parseInt(m[2], 10);
+    if (hh > 23 || mm > 59) return null;
+    return hh * 60 + mm;
+  }
+  function clockDeltaMinutes(offHHMM, ataHHMM) {
+    const a = parseClock(offHHMM);
+    const b = parseClock(ataHHMM);
+    if (a == null || b == null) return null;
+    let d = b - a;
+    if (d < 0) d += 1440;
+    return d;
+  }
+  function formatWca(wcaDeg) {
+    const r = roundHalfAway(wcaDeg);
+    if (r == null) return null;
+    if (r === 0) return "0";
+    return r > 0 ? `${r}R` : `${Math.abs(r)}L`;
+  }
+  function formatWest(deg) {
+    if (!Number.isFinite(deg)) return null;
+    const n2 = roundHalfAway(deg);
+    if (n2 === 0) return "0";
+    return n2 > 0 ? `${n2}W` : `${Math.abs(n2)}E`;
+  }
+  function parseVariation(text) {
+    if (typeof text !== "string") return null;
+    const s = text.trim().toUpperCase().replace("\xB0", "");
+    if (!s) return null;
+    const m = s.match(/^([+-]?\d+(?:\.\d+)?)\s*([EW])?$/);
+    if (!m) return null;
+    let n2 = parseFloat(m[1]);
+    if (!Number.isFinite(n2)) return null;
+    if (m[2] === "E") n2 = -Math.abs(n2);
+    if (m[2] === "W") n2 = Math.abs(n2);
+    return n2;
+  }
+  function formatMinutes(min) {
+    if (!Number.isFinite(min)) return null;
+    return (Math.round(min * 10) / 10).toFixed(1);
+  }
+  function formatFixed(n2, digits) {
+    if (!Number.isFinite(n2)) return null;
+    return n2.toFixed(digits);
+  }
+  function solveLog(checkpoints, plan) {
+    const legs = [];
+    const altimeter = finite(plan.altimeterInHg);
+    const gph = finite(plan.gph);
+    const taxi = finite(plan.taxiClimbGal) ?? 0;
+    const personal = finite(plan.personalReserveGal) ?? 0;
+    const onBoard = finite(plan.fuelOnBoardGal);
+    const depMin = parseClock(plan.departureTime || "");
+    const reserveMin = plan.dayNight === "night" ? 45 : 30;
+    const card = plan.deviationCard || {};
+    const planCas = finite(plan.casKt);
+    const planVar = finite(plan.variationWestDeg);
+    let burnedEnroute = 0;
+    let cumulativeMin = 0;
+    let fuelGap = false;
+    for (let i = 0; i < checkpoints.length - 1; i++) {
+      const from = checkpoints[i];
+      const to = checkpoints[i + 1];
+      const geo = greatCircle(num(from.lat), num(from.lon), num(to.lat), num(to.lon));
+      const courseManual = finite(from.courseManualDeg);
+      const distManual = finite(from.distanceManualNm);
+      const tcExact = courseManual != null ? wrap360(courseManual) : geo ? geo.trueCourseDeg : null;
+      const dist = distManual != null ? distManual : geo ? geo.distanceNm : null;
+      const tcRounded = tcExact == null ? null : roundHalfAway(tcExact);
+      const altitude = finite(from.altitudeFt);
+      const terrain = finite(from.terrainFt);
+      const pa = pressureAltitudeFt(altitude, altimeter);
+      const oat = finite(from.tempC);
+      const atmo = pa != null && oat != null ? atmosphere(pa, oat) : null;
+      const cas = finite(from.casKt) != null ? finite(from.casKt) : planCas;
+      const tasOverride = finite(from.tasOverrideKt);
+      const tasComputed = cas != null && atmo ? tasFromCasKt(cas, pa, oat) : null;
+      const tas = tasOverride != null ? tasOverride : tasComputed;
+      const windFrom = finite(from.windFromDeg);
+      const windKt = finite(from.windKt);
+      const tri = tcExact != null && windFrom != null && windKt != null && tas != null ? windTriangle({ trueCourseDeg: tcExact, windFromDeg: windFrom, windKt, tasKt: tas }) : null;
+      const wcaExact = tri && !tri.impossible ? tri.wcaDeg : null;
+      const wcaRounded = wcaExact == null ? null : roundHalfAway(wcaExact);
+      const thExact = tri && !tri.impossible ? tri.trueHeadingDeg : null;
+      const thRounded = tcRounded != null && wcaRounded != null ? wrap360(tcRounded + wcaRounded) : null;
+      const gs = tri && !tri.impossible ? tri.gsKt : null;
+      const variation = finite(from.variationWestDeg) != null ? finite(from.variationWestDeg) : planVar;
+      const varRounded = variation == null ? null : roundHalfAway(variation);
+      const mcExact = tcExact != null && variation != null ? magneticCourseDeg(tcExact, variation) : null;
+      const mhExact = thExact != null && variation != null ? applyWestCorrection(thExact, variation) : null;
+      const mhRounded = thRounded != null && varRounded != null ? wrap360(thRounded + varRounded) : null;
+      const devExact = mhRounded != null ? deviationFromCard(mhRounded, card) : null;
+      const devRounded = devExact == null ? null : roundHalfAway(devExact);
+      const chRounded = mhRounded != null && devRounded != null ? wrap360(mhRounded + devRounded) : null;
+      const vfr = altitude != null && terrain != null && mcExact != null ? vfrCruisingAltitude({
+        altitudeMslFt: altitude,
+        surfaceFt: terrain,
+        magneticCourseDeg: mcExact
+      }) : { applies: false, ok: null, reason: "missing", agl: null };
+      const ete = dist != null && gs != null ? legMinutes(dist, gs) : null;
+      const enrouteGal = ete != null && gph != null ? fuelFromMinutes(ete, gph) : null;
+      const taxiThis = i === 0 ? taxi : 0;
+      let cumulativeBurn = null;
+      if (enrouteGal == null) fuelGap = true;
+      if (!fuelGap && enrouteGal != null) {
+        burnedEnroute += enrouteGal;
+        cumulativeBurn = burnedEnroute + taxi;
+      }
+      const fuelRem = onBoard != null && cumulativeBurn != null ? onBoard - cumulativeBurn : null;
+      const legFuel = enrouteGal == null ? null : enrouteGal + taxiThis;
+      if (ete != null) cumulativeMin += ete;
+      const etaMin = depMin != null && ete != null ? depMin + cumulativeMin : null;
+      const ate = clockDeltaMinutes(from.timeOff || "", from.ata || "");
+      const gsFromAte = ate > 0 && dist != null ? dist / (ate / 60) : null;
+      const gsActualEntered = finite(from.gsActualKt);
+      const gsActual = gsActualEntered != null ? gsActualEntered : gsFromAte;
+      const roundedTrack = thRounded != null && tas != null && windFrom != null && windKt != null ? trackFromHeading(thRounded, tas, windFrom, windKt) : null;
+      legs.push({
+        index: i,
+        fromName: from.name || "",
+        toName: to.name || "",
+        geo,
+        courseIsManual: courseManual != null,
+        distanceIsManual: distManual != null,
+        tcExact,
+        tcRounded,
+        distanceNm: dist,
+        altitudeFt: altitude,
+        terrainFt: terrain,
+        pa,
+        oat,
+        cas,
+        tasOverride,
+        tasComputed,
+        tas,
+        tasSource: tasOverride != null ? "entered" : tasComputed != null ? "computed" : null,
+        atmo,
+        windFrom,
+        windKt,
+        windSample: !!from.windSample,
+        tri,
+        wcaExact,
+        wcaRounded,
+        wcaLabel: wcaExact == null ? null : formatWca(wcaExact),
+        thExact,
+        thRounded,
+        variation,
+        varRounded,
+        varLabel: variation == null ? null : formatWest(variation),
+        mcExact,
+        mhExact,
+        mhRounded,
+        devExact,
+        devRounded,
+        devLabel: devExact == null ? null : formatWest(devExact),
+        chRounded,
+        vfr,
+        gs,
+        eteMin: ete,
+        etaMin,
+        etaClock: etaMin == null ? null : formatClock(etaMin),
+        enrouteGal,
+        taxiGal: taxiThis,
+        legFuelGal: legFuel,
+        fuelRemGal: fuelRem,
+        cumulativeMin: ete == null ? null : cumulativeMin,
+        ateMin: ate,
+        gsActual,
+        gsActualComputed: gsActualEntered == null && gsFromAte != null,
+        roundedTrack,
+        distRemNm: null
+      });
+    }
+    const distKnown = legs.length > 0 && legs.every((l) => l.distanceNm != null);
+    const timeKnown = legs.length > 0 && legs.every((l) => l.eteMin != null);
+    const fuelKnown = legs.length > 0 && legs.every((l) => l.enrouteGal != null) && !fuelGap;
+    const distTotal = distKnown ? legs.reduce((s, l) => s + l.distanceNm, 0) : null;
+    const eteTotal = timeKnown ? legs.reduce((s, l) => s + l.eteMin, 0) : null;
+    const enrouteTotal = fuelKnown ? legs.reduce((s, l) => s + l.enrouteGal, 0) : null;
+    if (distKnown) {
+      let rem = distTotal;
+      for (const leg of legs) {
+        leg.distRemNm = rem;
+        rem -= leg.distanceNm;
+      }
+    }
+    const farGal = gph != null ? reserveMin / 60 * gph : null;
+    const required = enrouteTotal != null && farGal != null ? taxi + enrouteTotal + farGal + personal : null;
+    const extra = onBoard != null && required != null ? onBoard - required : null;
+    return {
+      legs,
+      totals: {
+        distanceNm: distTotal,
+        eteMin: eteTotal,
+        etaClock: depMin != null && eteTotal != null ? formatClock(depMin + eteTotal) : null,
+        enrouteGal: enrouteTotal,
+        legFuelGal: enrouteTotal == null ? null : enrouteTotal + taxi
+      },
+      fuel: {
+        taxiGal: taxi,
+        enrouteGal: enrouteTotal,
+        reserveMin,
+        farGal,
+        personalGal: personal,
+        requiredGal: required,
+        onBoardGal: onBoard,
+        extraGal: extra,
+        dayNight: plan.dayNight === "night" ? "night" : "day",
+        gph
+      }
+    };
+  }
+  function numOrZero(v) {
+    const n2 = typeof v === "number" ? v : parseFloat(v);
+    return Number.isFinite(n2) ? n2 : 0;
+  }
+  function finite(v) {
+    if (v == null || v === "") return null;
+    const n2 = typeof v === "number" ? v : parseFloat(String(v));
+    return Number.isFinite(n2) ? n2 : null;
+  }
+  function num(v) {
+    return finite(v);
+  }
+
+  // src/explain.js
+  function n(v, d) {
+    return Number.isFinite(v) ? v.toFixed(d) : "\u2014";
+  }
+  function miss(title, sentences) {
+    return { title, paragraphs: sentences, formula: "" };
+  }
+  function explainTopic(topic, leg, model2) {
+    if (!leg) {
+      return miss("Pick a leg", ["Tap a row. The triangle and the explanation follow the row you tap."]);
+    }
+    switch (topic) {
+      case "wind":
+        return explainWind(leg);
+      case "tas":
+        return explainTas(leg);
+      case "course":
+        return explainCourse(leg);
+      case "wca":
+        return explainWca(leg);
+      case "th":
+        return explainTh(leg);
+      case "var":
+        return explainVar(leg);
+      case "mh":
+        return explainMh(leg);
+      case "dev":
+        return explainDev(leg);
+      case "ch":
+        return explainCh(leg);
+      case "dist":
+        return explainDist(leg);
+      case "gs":
+        return explainGs(leg);
+      case "time":
+        return explainTime(leg);
+      case "fuel":
+        return explainFuel(leg, model2);
+      case "altitude":
+        return explainAltitude(leg);
+      case "fuelbox":
+        return explainFuelBox(model2);
+      default:
+        return explainCourse(leg);
+    }
+  }
+  function explainCourse(leg) {
+    if (leg.tcExact == null) {
+      return miss("True course", [
+        "True course is the direction of the line from this checkpoint to the next, measured from true north.",
+        "Type a course, or enter the latitude and longitude of both checkpoints and the log will measure the great-circle course for you."
+      ]);
+    }
+    const src = leg.courseIsManual ? "You typed this course. The wind math uses the number you typed." : `The great-circle course from ${leg.fromName || "this fix"} to ${leg.toName || "the next fix"} is ${n(leg.tcExact, 1)}\xB0 true.`;
+    return {
+      title: "True course (TC)",
+      paragraphs: [
+        "True course is the track you want over the ground, measured from true north. Wind math starts here, because winds aloft are also true \u2014 not magnetic.",
+        src,
+        `On the sheet that is written as ${leg.tcRounded}\xB0. The heading chain uses the whole degree. The triangle still uses ${n(leg.tcExact, 1)}\xB0 so the groundspeed stays exact.`,
+        "On a leg this short, a great-circle course and the straight line you would draw with a plotter agree within a fraction of a degree. Check it on a current sectional anyway."
+      ],
+      formula: leg.courseIsManual ? `TC = ${n(leg.tcExact, 1)}\xB0  (entered)` : `TC = initial great-circle bearing
+TC = ${n(leg.tcExact, 1)}\xB0 true
+Written on the sheet as ${leg.tcRounded}\xB0`
+    };
+  }
+  function explainWind(leg) {
+    if (leg.windFrom == null || leg.windKt == null) {
+      return miss("Wind", [
+        "Type the wind as direction / speed. Direction is where the wind is coming FROM, in true degrees.",
+        "FB winds and the Aviation Weather Center wind grid are true. Do not add magnetic variation to them. Variation is applied later, when true heading becomes magnetic heading."
+      ]);
+    }
+    const sample = leg.windSample ? "This wind is the SAMPLE practice wind (290\xB0 true at 22 kt). It is not a forecast. Replace it." : "This is the wind entered for this leg.";
+    return {
+      title: "Wind, true direction",
+      paragraphs: [
+        "A wind of 290 at 22 means the air is coming from 290\xB0 true and moving at 22 knots. The push on the airplane is the opposite way, toward 110\xB0.",
+        sample,
+        `Your numbers: ${String(leg.windFrom).padStart(3, "0")}\xB0 true at ${leg.windKt} kt.`,
+        "Temperature sits in the next column because true airspeed needs the temperature at cruise, not the temperature on the ramp."
+      ],
+      formula: `Wind from ${leg.windFrom}\xB0 true at ${leg.windKt} kt
+(true, not magnetic)`
+    };
+  }
+  function explainTas(leg) {
+    if (leg.tasSource === "entered") {
+      return {
+        title: "True airspeed you entered",
+        paragraphs: [
+          `The wind triangle is using ${n(leg.tas, 1)} kt because you typed a TAS.`,
+          "That is the right move when the POH cruise table already gives you TAS. This log does not contain POH cruise numbers. Look them up and type them.",
+          "Clear the TAS box if you would rather compute TAS from CAS, pressure altitude, and outside air temperature."
+        ],
+        formula: `TAS = ${n(leg.tas, 1)} kt  (entered, not computed)`
+      };
+    }
+    if (leg.cas == null) {
+      return miss("True airspeed", [
+        "TAS is how fast you are really moving through the air. CAS is what the airspeed indicator shows, before instrument error.",
+        "Type a cruise CAS from your PA-28-181 POH in the plan bar, or type a TAS directly in this cell. Neither number is filled in for you.",
+        "The formula, once you have CAS and the temperature, is TAS = CAS / \u221A(density ratio)."
+      ]);
+    }
+    if (leg.oat == null || leg.pa == null || !leg.atmo) {
+      return miss("True airspeed needs temperature", [
+        `CAS is ${n(leg.cas, 0)} kt. Pressure altitude is ${leg.pa == null ? "missing (need altitude and an altimeter setting)" : n(leg.pa, 0) + " ft"}.`,
+        "Outside air temperature at cruise is still empty, so density ratio cannot be computed. Type the OAT from winds aloft. Airport temperature is the wrong number."
+      ]);
+    }
+    const rule = leg.cas * (1 + 0.02 * (leg.pa / 1e3));
+    return {
+      title: "True airspeed from CAS",
+      paragraphs: [
+        "On a standard day at sea level, true airspeed and calibrated airspeed are the same number. Higher up, the air is thinner, so the same indication is a faster true speed.",
+        "The E6B low-speed side ignores compressibility. That is fine in an Archer. The formula is TAS = CAS / \u221A\u03C3, where \u03C3 is the density ratio.",
+        `A kneeboard check is about 2% of CAS per thousand feet of pressure altitude: ${n(leg.cas, 0)} \xD7 (1 + 0.02 \xD7 ${n(leg.pa / 1e3, 1)}) \u2248 ${n(rule, 0)} kt. The log uses the density formula, which also feels the temperature.`
+      ],
+      formula: [
+        `CAS = ${n(leg.cas, 1)} kt`,
+        `Pressure altitude = ${n(leg.pa, 0)} ft`,
+        `OAT = ${n(leg.oat, 0)}\xB0C`,
+        `Density ratio \u03C3 = ${n(leg.atmo.sigma, 4)}`,
+        `TAS = CAS / \u221A\u03C3`,
+        `TAS = ${n(leg.cas, 1)} / \u221A${n(leg.atmo.sigma, 4)}`,
+        `TAS = ${n(leg.cas, 1)} / ${n(Math.sqrt(leg.atmo.sigma), 4)}`,
+        `TAS = ${n(leg.tas, 1)} kt`
+      ].join("\n")
+    };
+  }
+  function explainAltitude(leg) {
+    const paragraphs = [];
+    if (leg.altitudeFt == null) {
+      return miss("Altitude", ["Type the altitude you plan to cruise at on this leg, in feet MSL."]);
+    }
+    paragraphs.push(
+      `Planned altitude is ${Math.round(leg.altitudeFt)} ft MSL. That is the altitude you write on the log. Pressure altitude and density altitude are working numbers for TAS. They are not a new assigned altitude.`
+    );
+    if (leg.pa == null) {
+      paragraphs.push("Type the altimeter setting (inches of mercury) to get pressure altitude. The training rule is 1 inHg = 1,000 ft.");
+    } else {
+      paragraphs.push(
+        `Pressure altitude = indicated altitude + (29.92 \u2212 altimeter) \xD7 1,000. Here that is ${Math.round(leg.altitudeFt)} + (29.92 \u2212 altimeter) \xD7 1,000 = ${n(leg.pa, 0)} ft.`
+      );
+    }
+    if (leg.atmo) {
+      const thumb = leg.pa + 120 * (leg.oat - leg.atmo.isaC);
+      paragraphs.push(
+        `ISA temperature at this pressure altitude is ${n(leg.atmo.isaC, 1)}\xB0C. Your OAT is ${n(leg.oat, 0)}\xB0C.`,
+        `The quick rule is density altitude \u2248 pressure altitude + 120 \xD7 (OAT \u2212 ISA) = ${n(leg.pa, 0)} + 120 \xD7 (${n(leg.oat, 0)} \u2212 ${n(leg.atmo.isaC, 1)}) = ${n(thumb, 0)} ft.`,
+        `The log uses the standard-atmosphere formula instead of the 120-foot rule. That gives ${n(leg.atmo.densityAltitudeFt, 0)} ft. The rule of thumb is the check, not the answer.`
+      );
+    } else if (leg.pa != null) {
+      paragraphs.push("Type the cruise temperature to get density altitude. Hotter than standard means a higher density altitude and a higher TAS.");
+    }
+    paragraphs.push(vfrSentence(leg));
+    const formula = [
+      leg.pa == null ? "PA = altitude + (29.92 \u2212 altimeter) \xD7 1,000" : `PA = ${n(leg.pa, 0)} ft`,
+      leg.atmo ? `DA = ${n(leg.atmo.densityAltitudeFt, 0)} ft   (120-foot check ${n(leg.pa + 120 * (leg.oat - leg.atmo.isaC), 0)} ft)` : "DA = PA + 120 \xD7 (OAT \u2212 ISA)   as a check"
+    ].join("\n");
+    return { title: "Altitude, pressure altitude, and the VFR rule", paragraphs, formula };
+  }
+  function vfrSentence(leg) {
+    const v = leg.vfr || {};
+    if (v.reason === "missing" || v.reason == null) {
+      return "The VFR cruise rule (14 CFR 91.159) needs a magnetic course and a terrain figure for this leg. Magnetic course is true course with variation applied. It is not the heading.";
+    }
+    if (v.reason === "below-surface") {
+      return `The altitude is below the terrain figure on this leg (${Math.round(leg.terrainFt)} ft). Fix one of those numbers. The terrain figure is a practice estimate unless it is a published airport or navaid elevation.`;
+    }
+    if (v.reason === "class-a") {
+      return "At or above 18,000 ft MSL you are in Class A. The VFR cruising-altitude rule stops there. This Archer log is for VFR below that.";
+    }
+    if (v.reason === "at-or-below-3000-agl") {
+      return `You are ${Math.round(v.agl)} ft above the terrain figure (${Math.round(leg.terrainFt)} ft). 91.159 applies only when you are MORE than 3,000 ft above the surface, so this altitude is legal for either direction. The terrain figure still has to be checked on the sectional.`;
+    }
+    const mc = Math.round(v.magneticCourseDeg);
+    const which = v.eastbound ? "0\xB0 through 179\xB0, which wants an odd thousand plus 500 (3,500, 5,500, 7,500\u2026)" : "180\xB0 through 359\xB0, which wants an even thousand plus 500 (4,500, 6,500, 8,500\u2026)";
+    if (v.ok) {
+      return `Magnetic course is ${mc}\xB0, which is ${which}. ${Math.round(leg.altitudeFt)} ft matches, and you are ${Math.round(v.agl)} ft above the terrain figure, so 91.159 applies and this altitude fits. Confirm the terrain on the sectional \u2014 the rule uses the surface under you, and the MEF may be higher than this practice figure.`;
+    }
+    return `Magnetic course is ${mc}\xB0, which is ${which}. ${Math.round(leg.altitudeFt)} ft does not match. You are ${Math.round(v.agl)} ft above the terrain figure, so the rule applies. This check uses magnetic COURSE, not heading. Wind correction does not change which altitudes are legal.`;
+  }
+  function explainWca(leg) {
+    if (!leg.tri) {
+      return miss("Wind correction angle", [
+        "WCA is how many degrees you point the nose into the wind so your track stays on course.",
+        "It needs three things: true course, true airspeed, and a true wind.",
+        "The formula is WCA = asin( wind speed \xD7 sin(wind angle) / TAS ). Positive means the wind is from the right, so you turn right."
+      ]);
+    }
+    if (leg.tri.impossible) {
+      const why = leg.tri.reason === "no-progress" ? "The headwind is as strong as your true airspeed, or stronger. You cannot make progress along this course." : "The crosswind is stronger than your true airspeed. There is no heading that will hold this course.";
+      return miss("No wind triangle", [
+        why,
+        "Pick a different altitude, a different route, or wait for less wind. Do not invent a heading."
+      ]);
+    }
+    const wa = leg.tri.windAngleDeg;
+    const side = wa > 0.5 ? "from the right of the course" : wa < -0.5 ? "from the left of the course" : "right on the nose or the tail";
+    const sinWa = Math.sin(wa * Math.PI / 180);
+    const sinArg = sinWa * (leg.windKt / leg.tas);
+    return {
+      title: "Wind correction angle",
+      paragraphs: [
+        "The wind pushes the airplane off the line you want to fly. The wind correction angle is how far you point the nose into the wind so the ground track stays on course.",
+        `True course is ${n(leg.tcExact, 1)}\xB0. The wind is from ${leg.windFrom}\xB0 true at ${leg.windKt} kt. Wind angle = wind direction \u2212 true course = ${leg.windFrom} \u2212 ${n(leg.tcExact, 1)} = ${n(wa, 1)}\xB0. That wind is ${side}.`,
+        `Positive WCA is a right turn (+R). Negative is a left turn (\u2212L). The exact angle is ${n(leg.wcaExact, 1)}\xB0, written on the sheet as ${leg.wcaLabel}.`,
+        "Groundspeed uses this exact triangle. The heading you steer uses the whole-degree WCA, which is how the paper log is filled."
+      ],
+      formula: [
+        "WCA = asin( wind speed \xD7 sin(wind angle) / TAS )",
+        `WCA = asin( ${leg.windKt} \xD7 sin(${n(wa, 1)}\xB0) / ${n(leg.tas, 1)} )`,
+        `WCA = asin( ${leg.windKt} \xD7 ${n(sinWa, 4)} / ${n(leg.tas, 1)} )`,
+        `WCA = asin( ${n(sinArg, 4)} )`,
+        `WCA = ${n(leg.wcaExact, 1)}\xB0   \u2192  ${leg.wcaLabel} on the sheet`
+      ].join("\n")
+    };
+  }
+  function explainTh(leg) {
+    if (leg.thRounded == null) {
+      return miss("True heading", ["True heading = true course + wind correction. It stays in true degrees. Variation has not been applied yet."]);
+    }
+    return {
+      title: "True heading",
+      paragraphs: [
+        "True heading is where the nose points, still measured from true north. You are not on a magnetic heading yet.",
+        `TH = TC + WCA = ${leg.tcRounded} + ${signed(leg.wcaRounded)} = ${leg.thRounded}\xB0.`,
+        "Both pieces were rounded to the nearest degree first, the way you write them on paper. East variation is not in this step."
+      ],
+      formula: `TH = TC + WCA
+TH = ${leg.tcRounded}\xB0 + ${signed(leg.wcaRounded)}\xB0
+TH = ${leg.thRounded}\xB0 true`
+    };
+  }
+  function explainVar(leg) {
+    const paragraphs = [
+      "Variation is the angle between true north and magnetic north. You read it off the dashed isogonic line on the sectional.",
+      "West is best: you add west variation. East is least: you subtract east variation. The same sign turns true course into magnetic course, which is what the VFR altitude rule uses. The rule does not use heading."
+    ];
+    if (leg.variation == null) {
+      paragraphs.push("Type the variation for this leg, like 8W or 7E.");
+    } else {
+      const kind = leg.variation > 0 ? "west, so it is added" : leg.variation < 0 ? "east, so it is subtracted" : "zero";
+      paragraphs.push(
+        `This leg uses ${formatDegWest(leg.variation)}, which is ${kind}.`,
+        "The 8\xB0W on the practice trip is a round training number for the Concord-to-Asheville area. Current FAA records in this area are closer to 7\xB0W, and the line moves. Verify it on a current sectional before you use it to navigate."
+      );
+      if (leg.mcExact != null) {
+        paragraphs.push(
+          `Magnetic course = true course + variation = ${n(leg.tcExact, 1)} + ${signed(leg.variation)} = ${n(leg.mcExact, 1)}\xB0. The altitude check uses ${Math.round(leg.mcExact)}\xB0 magnetic, not the heading.`
+        );
+      }
+    }
+    return {
+      title: "Variation",
+      paragraphs,
+      formula: leg.mcExact == null ? "MC = TC + Var(west)\nMH = TH + Var(west)" : `MC = TC + Var
+MC = ${n(leg.tcExact, 1)} + ${signed(leg.variation)} = ${n(leg.mcExact, 1)}\xB0 magnetic`
+    };
+  }
+  function explainMh(leg) {
+    if (leg.mhRounded == null) {
+      return miss("Magnetic heading", [
+        "Magnetic heading = true heading + westerly variation.",
+        "West is added. East is subtracted. You need a true heading first, which means the wind triangle has to be solved."
+      ]);
+    }
+    return {
+      title: "Magnetic heading",
+      paragraphs: [
+        "The compass and the VOR are magnetic. After the wind triangle, convert true heading to magnetic heading with variation.",
+        `MH = TH + variation = ${leg.thRounded} + ${signed(leg.varRounded)} = ${leg.mhRounded}\xB0.`,
+        leg.variation > 0 ? 'Variation is west, so you add it. "West is best."' : leg.variation < 0 ? 'Variation is east, so you subtract it. "East is least."' : "Variation is zero, so magnetic heading equals true heading."
+      ],
+      formula: `MH = TH + Var (west positive)
+MH = ${leg.thRounded}\xB0 + ${signed(leg.varRounded)}\xB0
+MH = ${leg.mhRounded}\xB0 magnetic`
+    };
+  }
+  function explainDev(leg) {
+    return {
+      title: "Deviation",
+      paragraphs: [
+        "Deviation is the compass error caused by metal and electronics in this airplane. It is not variation. Variation is the earth. Deviation is your airplane.",
+        "The deviation card in the airplane lists, for each magnetic heading, how many degrees to add or subtract. This log interpolates between the 30\xB0 lines on the card you type in.",
+        leg.devExact == null ? "Deviation shows up after magnetic heading exists. Until then it stays blank. An empty card means 0, which is only a placeholder \u2014 read your card." : `At magnetic heading ${leg.mhRounded}\xB0, the card gives ${n(leg.devExact, 1)}\xB0 (${leg.devLabel} when rounded). West deviation is added. East deviation is subtracted. If you have not filled in the card, this is 0 on purpose, not because the compass is perfect.`
+      ],
+      formula: leg.devExact == null ? "Dev comes from the compass card\nCH = MH + Dev (west positive)" : `Dev at MH ${leg.mhRounded}\xB0 = ${n(leg.devExact, 1)}\xB0
+Written as ${leg.devLabel}`
+    };
+  }
+  function explainCh(leg) {
+    if (leg.chRounded == null) {
+      return miss("Compass heading", ["Compass heading = magnetic heading + deviation. This is the number you steer on the wet compass when the directional gyro has not been set."]);
+    }
+    return {
+      title: "Compass heading",
+      paragraphs: [
+        "Compass heading is what you want the magnetic compass to read. It is the last step: course, wind, variation, then the airplane's own compass error.",
+        `CH = MH + deviation = ${leg.mhRounded} + ${signed(leg.devRounded)} = ${leg.chRounded}\xB0.`,
+        "In the Archer you will usually fly the magnetic heading on the G1000 HSI after you set it to the compass on the ground. The compass heading is still the check, and it is what the paper log asks for."
+      ],
+      formula: `CH = MH + Dev (west positive)
+CH = ${leg.mhRounded}\xB0 + ${signed(leg.devRounded)}\xB0
+CH = ${leg.chRounded}\xB0`
+    };
+  }
+  function explainDist(leg) {
+    if (leg.distanceNm == null) {
+      return miss("Distance", ["Distance is nautical miles along this leg. Enter it, or give both checkpoints a latitude and longitude and it will be measured."]);
+    }
+    const how = leg.distanceIsManual ? "You typed this distance." : "This is the great-circle distance between the two checkpoints' latitudes and longitudes.";
+    const rem = leg.distRemNm == null ? "" : ` Remaining at the start of this leg, including this leg, is ${n(leg.distRemNm, 1)} nm.`;
+    return {
+      title: "Leg distance and distance remaining",
+      paragraphs: [
+        how,
+        `This leg is ${n(leg.distanceNm, 1)} nm.${rem}`,
+        "One minute of latitude is 1 nm. The log uses that same nautical mile on the great-circle path, not statute miles."
+      ],
+      formula: `Leg = ${n(leg.distanceNm, 1)} nm
+Rem at this checkpoint = ${leg.distRemNm == null ? "\u2014" : n(leg.distRemNm, 1)} nm`
+    };
+  }
+  function explainGs(leg) {
+    if (leg.gs == null) {
+      return miss("Groundspeed", [
+        "Groundspeed is true airspeed after the wind has pushed you. It comes out of the same triangle as the wind correction angle.",
+        "GS = TAS \xD7 cos(WCA) \u2212 wind speed \xD7 cos(wind angle)."
+      ]);
+    }
+    const wa = leg.tri.windAngleDeg;
+    const lines = [
+      "GS = TAS \xD7 cos(WCA) \u2212 wind \xD7 cos(wind angle)",
+      `GS = ${n(leg.tas, 1)} \xD7 cos(${n(leg.wcaExact, 1)}\xB0) \u2212 ${leg.windKt} \xD7 cos(${n(wa, 1)}\xB0)`,
+      `GS = ${n(leg.tas, 1)} \xD7 ${n(Math.cos(leg.wcaExact * Math.PI / 180), 4)} \u2212 ${leg.windKt} \xD7 ${n(Math.cos(wa * Math.PI / 180), 4)}`,
+      `GS = ${n(leg.gs, 1)} kt`
+    ];
+    const paragraphs = [
+      "Groundspeed is how fast the checkpoint is coming at you. The airspeed indicator does not show it. Time and fuel use groundspeed, not TAS.",
+      "The exact triangle is used here, not the rounded heading. Rounding the heading to a whole degree barely changes the track."
+    ];
+    if (leg.roundedTrack && leg.roundedTrack.trueCourseDeg != null && leg.tcExact != null) {
+      let missBy = leg.roundedTrack.trueCourseDeg - leg.tcExact;
+      if (missBy > 180) missBy -= 360;
+      if (missBy < -180) missBy += 360;
+      paragraphs.push(
+        `If you fly the rounded true heading ${leg.thRounded}\xB0 instead of the exact ${n(leg.thExact, 1)}\xB0, the track is about ${n(missBy, 1)}\xB0 off the course and the groundspeed is about ${n(leg.roundedTrack.gsKt, 1)} kt.`
+      );
+    }
+    if (leg.gsActual != null) {
+      paragraphs.push(
+        leg.gsActualComputed ? `Actual groundspeed from the clock is ${n(leg.gsActual, 1)} kt (distance \xF7 actual time). The planned groundspeed above does not change.` : `You entered an actual groundspeed of ${n(leg.gsActual, 1)} kt. The plan still uses ${n(leg.gs, 1)} kt.`
+      );
+    }
+    return { title: "Groundspeed", paragraphs, formula: lines.join("\n") };
+  }
+  function explainTime(leg) {
+    if (leg.eteMin == null) {
+      return miss("Time", [
+        "Estimated time en route = distance \xF7 groundspeed, then converted to minutes.",
+        "ETE (minutes) = distance (nm) / GS (kt) \xD7 60.",
+        "Put a departure time in the plan bar and each ETA is that clock time plus the running total of the exact leg times."
+      ]);
+    }
+    const hours = leg.eteMin / 60;
+    const paragraphs = [
+      `This leg is ${n(leg.distanceNm, 1)} nm at ${n(leg.gs, 1)} kt.`,
+      `Time in hours = distance \xF7 groundspeed = ${n(leg.distanceNm, 1)} \xF7 ${n(leg.gs, 1)} = ${n(hours, 3)} hr.`,
+      `ETE = ${n(hours, 3)} \xD7 60 = ${formatMinutes(leg.eteMin)} minutes. The sheet shows one decimal so the legs add up. A paper log often rounds each leg to a whole minute; doing that on every leg can drift the ETA by a minute.`
+    ];
+    if (leg.etaClock) {
+      paragraphs.push(`ETA at ${leg.toName || "the next fix"} is ${leg.etaClock}. That is departure time plus every exact ETE up through this leg.`);
+    } else {
+      paragraphs.push("Type a departure time (local clock) to turn the ETE into an ETA.");
+    }
+    if (leg.ateMin != null) {
+      paragraphs.push(`Actual time en route is ${leg.ateMin} min, from the time-off and ATA you entered on this row. ATE does not replace the plan.`);
+    }
+    return {
+      title: "ETE and ETA",
+      paragraphs,
+      formula: `ETE min = distance nm / GS kt \xD7 60
+ETE = ${n(leg.distanceNm, 1)} / ${n(leg.gs, 1)} \xD7 60
+ETE = ${formatMinutes(leg.eteMin)} min${leg.etaClock ? `
+ETA = ${leg.etaClock}` : ""}`
+    };
+  }
+  function explainFuel(leg, model2) {
+    const gph = model2 && model2.fuel ? model2.fuel.gph : null;
+    if (leg.enrouteGal == null) {
+      return miss("Fuel for the leg", [
+        "Fuel burned on the leg = time in hours \xD7 fuel flow in gallons per hour.",
+        "Type a cruise fuel flow from your POH. This log does not invent a GPH.",
+        "The first leg can also add a taxi and climb allowance. That allowance is labeled. It is not cruise burn."
+      ]);
+    }
+    const hours = leg.eteMin / 60;
+    const paragraphs = [
+      `En route fuel = time \xD7 GPH = ${n(hours, 3)} hr \xD7 ${n(gph, 1)} GPH = ${n(leg.enrouteGal, 1)} gal.`
+    ];
+    if (leg.taxiGal > 0) {
+      paragraphs.push(
+        `This is the first leg, so the taxi and climb allowance of ${n(leg.taxiGal, 1)} gal is added here and labeled. Leg total = ${n(leg.enrouteGal, 1)} + ${n(leg.taxiGal, 1)} = ${n(leg.legFuelGal, 1)} gal. Later legs do not add it again.`
+      );
+    } else if (leg.index === 0) {
+      paragraphs.push("No taxi or climb allowance is entered, so the first leg is only cruise burn. Add one in the fuel box if you want start, taxi, and climb counted.");
+    }
+    if (leg.fuelRemGal == null) {
+      paragraphs.push("Type fuel on board to see what is left. Remaining = fuel on board \u2212 everything burned so far, including the taxi allowance.");
+    } else {
+      paragraphs.push(
+        `Fuel remaining at the end of this leg = fuel on board \u2212 taxi/climb \u2212 en route burn through this leg = ${n(leg.fuelRemGal, 1)} gal. This is what should be in the tanks, not the reserve by itself.`
+      );
+    }
+    return {
+      title: "Fuel on this leg",
+      paragraphs,
+      formula: `Leg fuel = (ETE min / 60) \xD7 GPH${leg.taxiGal > 0 ? " + taxi/climb" : ""}
+= (${formatMinutes(leg.eteMin)} / 60) \xD7 ${n(gph, 1)}${leg.taxiGal > 0 ? ` + ${n(leg.taxiGal, 1)}` : ""}
+= ${n(leg.legFuelGal, 1)} gal`
+    };
+  }
+  function explainFuelBox(model2) {
+    const f = model2 && model2.fuel || {};
+    const reserveName = f.dayNight === "night" ? "45 min night VFR" : "30 min day VFR";
+    const paragraphs = [
+      "14 CFR 91.151 says you cannot start a VFR flight unless the fuel will get you to the airport and then keep flying, at normal cruise, for 30 minutes by day or 45 minutes at night. That reserve is not the trip fuel. It is extra, still in the tanks at landing.",
+      `This sheet is set to ${f.dayNight === "night" ? "night" : "day"}, so the reserve is ${f.reserveMin || 30} minutes \xD7 GPH.`,
+      "Fuel required = taxi/climb + en route burn + FAR reserve + your personal reserve.",
+      "Fuel remaining on each row is different: it is fuel on board minus what you have burned by the end of that leg. If fuel on board is less than fuel required, you are planning to land below the reserve. Do not go."
+    ];
+    if (f.gph == null) {
+      paragraphs.push("Type GPH from the POH before these boxes can fill in. No cruise fuel flow is built into this app.");
+    }
+    const formula = [
+      `Taxi / climb = ${fmtGal(f.taxiGal)}`,
+      `En route = ${fmtGal(f.enrouteGal)}`,
+      `FAR reserve (${reserveName}) = ${f.reserveMin || 30} min \xD7 GPH = ${fmtGal(f.farGal)}`,
+      `Personal reserve = ${fmtGal(f.personalGal)}`,
+      `Required = ${fmtGal(f.requiredGal)}`,
+      `On board = ${fmtGal(f.onBoardGal)}`,
+      `Extra = on board \u2212 required = ${fmtGal(f.extraGal)}`
+    ].join("\n");
+    return { title: "Fuel required", paragraphs, formula };
+  }
+  function fmtGal(v) {
+    return Number.isFinite(v) ? `${v.toFixed(1)} gal` : "\u2014";
+  }
+  function signed(n2) {
+    if (!Number.isFinite(n2)) return "\u2014";
+    return n2 > 0 ? `+${n2}` : `${n2}`;
+  }
+  function formatDegWest(deg) {
+    const r = roundHalfAway(deg);
+    if (r === 0) return "0\xB0";
+    return r > 0 ? `${r}\xB0W` : `${Math.abs(r)}\xB0E`;
+  }
+
+  // src/route.js
+  var AIRCRAFT_TYPE = "PA-28-181 Archer III (G1000)";
+  var PRACTICE_VARIATION_WEST = 8;
+  function emptyDeviationCard() {
+    const card = {};
+    for (let h = 0; h < 360; h += 30) card[String(h)] = 0;
+    return card;
+  }
+  function today() {
+    const d = /* @__PURE__ */ new Date();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+  function basePlan() {
+    return {
+      altimeterInHg: 29.92,
+      departureTime: "",
+      casKt: null,
+      gph: null,
+      taxiClimbGal: null,
+      personalReserveGal: null,
+      fuelOnBoardGal: null,
+      dayNight: "day",
+      variationWestDeg: PRACTICE_VARIATION_WEST,
+      deviationCard: emptyDeviationCard()
+    };
+  }
+  var SAMPLE_WIND = { windFromDeg: 290, windKt: 22, tempC: 3, windSample: true, tempSample: true };
+  function cp(partial) {
+    return {
+      id: partial.id,
+      name: partial.name,
+      fullName: partial.fullName || "",
+      kind: partial.kind || "visual",
+      lat: partial.lat ?? "",
+      lon: partial.lon ?? "",
+      elevFt: partial.elevFt ?? null,
+      atis: partial.atis || "",
+      ground: partial.ground || "",
+      tower: partial.tower || "",
+      ctaf: partial.ctaf || "",
+      runways: partial.runways || "",
+      pattern: partial.pattern || "",
+      airportNotes: partial.airportNotes || "",
+      vorIdent: partial.vorIdent || "",
+      vorFreq: partial.vorFreq || "",
+      remark: partial.remark || "",
+      altitudeFt: partial.altitudeFt ?? null,
+      terrainFt: partial.terrainFt ?? null,
+      windFromDeg: partial.windFromDeg ?? null,
+      windKt: partial.windKt ?? null,
+      tempC: partial.tempC ?? null,
+      windSample: !!partial.windSample,
+      tempSample: !!partial.tempSample,
+      windSource: partial.windSource || "",
+      variationWestDeg: Object.prototype.hasOwnProperty.call(partial, "variationWestDeg") ? partial.variationWestDeg : PRACTICE_VARIATION_WEST,
+      casKt: null,
+      tasOverrideKt: null,
+      courseManualDeg: null,
+      distanceManualNm: null,
+      timeOff: "",
+      ata: "",
+      gsActualKt: null
+    };
+  }
+  function practiceLog() {
+    return {
+      version: 1,
+      meta: {
+        date: today(),
+        aircraftN: "",
+        sampleWeather: true,
+        name: "KJQF to KAVL practice"
+      },
+      plan: basePlan(),
+      checkpoints: [
+        cp({
+          id: "kjqf",
+          name: "KJQF",
+          fullName: "Concord-Padgett Rgnl",
+          kind: "airport",
+          lat: 35.3877703,
+          lon: -80.7091325,
+          elevFt: 704.2,
+          atis: "133.675",
+          ground: "121.85",
+          tower: "134.65",
+          ctaf: "134.65",
+          runways: "02/20  7,402 \xD7 100",
+          pattern: "1,704 ft (est. 1,000 AGL)",
+          airportNotes: "Tower 0700\u20132300 local. CTAF is the tower frequency when the tower is closed. Charlotte App/Dep 128.325. Clearance 118.55. Practice frequencies \u2014 verify the Chart Supplement.",
+          remark: "Depart",
+          altitudeFt: 8500,
+          terrainFt: 760,
+          ...SAMPLE_WIND
+        }),
+        cp({
+          id: "dam",
+          name: "COWANS FORD DAM",
+          fullName: "Lake Norman",
+          kind: "visual",
+          lat: 35.4349,
+          lon: -80.95856,
+          remark: "Visual. Dam at the south end of Lake Norman.",
+          altitudeFt: 8500,
+          terrainFt: 900,
+          ...SAMPLE_WIND
+        }),
+        cp({
+          id: "kipj",
+          name: "KIPJ",
+          fullName: "Lincoln County Rgnl",
+          kind: "airport",
+          lat: 35.4831417,
+          lon: -81.1615056,
+          elevFt: 877.9,
+          ctaf: "123.05",
+          remark: "Airport. CTAF 123.05. AWOS 119.675.",
+          altitudeFt: 8500,
+          terrainFt: 1e3,
+          ...SAMPLE_WIND
+        }),
+        cp({
+          id: "lawndale",
+          name: "LAWNDALE",
+          fullName: "Lawndale, NC",
+          kind: "visual",
+          lat: 35.4143276,
+          lon: -81.5626862,
+          remark: "Visual. Town on NC 182, north of Shelby.",
+          altitudeFt: 8500,
+          terrainFt: 1200,
+          ...SAMPLE_WIND
+        }),
+        cp({
+          id: "kfqd",
+          name: "KFQD",
+          fullName: "Rutherford Co / Marchman",
+          kind: "airport",
+          lat: 35.4282222,
+          lon: -81.9350778,
+          elevFt: 1077.3,
+          ctaf: "122.8",
+          remark: "Airport. CTAF 122.8. The 3,970 ft terrain figure is the ridge ahead at SUG, not this field. Verify the MEF.",
+          altitudeFt: 8500,
+          terrainFt: 3970,
+          ...SAMPLE_WIND
+        }),
+        cp({
+          id: "sug",
+          name: "SUG",
+          fullName: "Sugarloaf Mtn VORTAC",
+          kind: "vor",
+          lat: 35.4065064,
+          lon: -82.2686142,
+          elevFt: 3970,
+          vorIdent: "SUG",
+          vorFreq: "112.20",
+          remark: "VORTAC, site elevation 3,970 ft. Lake Lure is the visual just east. Verify the navaid.",
+          altitudeFt: 8500,
+          terrainFt: 3970,
+          ...SAMPLE_WIND
+        }),
+        cp({
+          id: "kavl",
+          name: "KAVL",
+          fullName: "Asheville Rgnl",
+          kind: "airport",
+          lat: 35.4361131,
+          lon: -82.5420475,
+          elevFt: 2163.9,
+          atis: "120.2",
+          ground: "121.9",
+          tower: "121.1",
+          ctaf: "121.1",
+          runways: "17/35  8,002 \xD7 150",
+          pattern: "3,164 ft (est. 1,000 AGL)",
+          airportNotes: "Tower 0630\u20132300 local. Class C. Approach 124.65 (courses 080\u2013299) and 125.8 (300\u2013079). Runway 35 is right traffic when the tower is closed. Practice frequencies \u2014 verify the Chart Supplement.",
+          remark: "Arrive"
+        })
+      ]
+    };
+  }
+  function blankLog() {
+    return {
+      version: 1,
+      meta: { date: today(), aircraftN: "", sampleWeather: false, name: "Blank log" },
+      plan: basePlan(),
+      checkpoints: [
+        cp({
+          id: "dep",
+          name: "",
+          fullName: "",
+          kind: "airport",
+          remark: "Departure",
+          variationWestDeg: PRACTICE_VARIATION_WEST
+        }),
+        cp({
+          id: "dest",
+          name: "",
+          fullName: "",
+          kind: "airport",
+          remark: "Destination"
+        })
+      ]
+    };
+  }
+  function newCheckpoint(name = "") {
+    return cp({
+      id: `cp-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4).toString(36)}`,
+      name,
+      kind: "visual",
+      variationWestDeg: null
+    });
+  }
+
+  // src/weather.js
+  var AWC_WIND_LEVELS = [
+    { code: "030", altFt: 3e3 },
+    { code: "060", altFt: 6e3 },
+    { code: "090", altFt: 9e3 },
+    { code: "120", altFt: 12e3 }
+  ];
+  var FD_STATIONS = {
+    CLT: { lat: 35.214, lon: -80.943, name: "Charlotte" },
+    GSO: { lat: 36.098, lon: -79.937, name: "Greensboro" },
+    AVL: { lat: 35.436, lon: -82.542, name: "Asheville" },
+    GSP: { lat: 34.896, lon: -82.219, name: "Greer" },
+    CAE: { lat: 33.939, lon: -81.12, name: "Columbia" },
+    HKY: { lat: 35.741, lon: -81.389, name: "Hickory" },
+    AND: { lat: 34.495, lon: -82.709, name: "Anderson" },
+    SPA: { lat: 34.916, lon: -81.956, name: "Spartanburg" }
+  };
+  var HPA_TO_INHG = 0.029529983071445;
+  function metarUrl(ids) {
+    const q = ids.filter(Boolean).join(",");
+    return `https://aviationweather.gov/api/data/metar?ids=${encodeURIComponent(q)}&format=json`;
+  }
+  function windtempUrl() {
+    return "https://aviationweather.gov/api/data/windtemp?region=mia&level=low";
+  }
+  function windGridUrl(code, bbox) {
+    return `https://aviationweather.gov/api/data/wind?level=${code}&bbox=${encodeURIComponent(bbox)}&format=json`;
+  }
+  function routeBbox(checkpoints) {
+    const lats = [];
+    const lons = [];
+    for (const c of checkpoints) {
+      const lat = parseFloat(c.lat);
+      const lon = parseFloat(c.lon);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        lats.push(lat);
+        lons.push(lon);
+      }
+    }
+    if (!lats.length) return null;
+    const pad = 0.25;
+    const f = (n2) => n2.toFixed(3);
+    return `${f(Math.min(...lats) - pad)},${f(Math.min(...lons) - pad)},${f(Math.max(...lats) + pad)},${f(Math.max(...lons) + pad)}`;
+  }
+  function metarAltimeterInHg(ob) {
+    if (!ob || typeof ob !== "object") return null;
+    if (typeof ob.rawOb === "string") {
+      const m = ob.rawOb.match(/\bA(\d{4})\b/);
+      if (m) return parseInt(m[1], 10) / 100;
+    }
+    if (typeof ob.altim === "number" && Number.isFinite(ob.altim)) {
+      if (ob.altim > 80) return ob.altim * HPA_TO_INHG;
+      return ob.altim;
+    }
+    return null;
+  }
+  function metarSurfaceWind(ob) {
+    if (!ob || typeof ob !== "object") return null;
+    if (ob.wdir == null || ob.wspd == null || ob.wdir === "VRB") return null;
+    const dir = Number(ob.wdir);
+    const spd = Number(ob.wspd);
+    if (!Number.isFinite(dir) || !Number.isFinite(spd)) return null;
+    return { dir, spd };
+  }
+  function parseFdGroup(token) {
+    if (typeof token !== "string") return null;
+    const raw = token.trim().toUpperCase();
+    if (!raw) return null;
+    let dd;
+    let ff;
+    let tempC = null;
+    const signed2 = raw.match(/^(\d{2})(\d{2})([+-])(\d{2})$/);
+    const unsigned = raw.match(/^(\d{2})(\d{2})(\d{2})$/);
+    if (signed2) {
+      dd = parseInt(signed2[1], 10);
+      ff = parseInt(signed2[2], 10);
+      const mag = parseInt(signed2[4], 10);
+      tempC = signed2[3] === "-" ? -mag : mag;
+    } else if (unsigned) {
+      dd = parseInt(unsigned[1], 10);
+      ff = parseInt(unsigned[2], 10);
+      tempC = -parseInt(unsigned[3], 10);
+    } else {
+      return null;
+    }
+    if (dd === 99 && ff === 0) {
+      return { lightVariable: true, dir: null, spd: 0, tempC };
+    }
+    if (dd >= 51 && dd <= 86) {
+      dd -= 50;
+      ff += 100;
+    }
+    if (dd < 0 || dd > 36) return null;
+    const dir = dd === 36 ? 360 : dd * 10;
+    return { lightVariable: false, dir, spd: ff, tempC };
+  }
+  function parseFdBulletin(text) {
+    if (typeof text !== "string") return [];
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    let levels = null;
+    const stations = [];
+    for (const line of lines) {
+      if (/^FT\b/i.test(line)) {
+        levels = line.split(/\s+/).slice(1).map((x) => parseInt(x, 10)).filter((n2) => Number.isFinite(n2) && n2 > 0);
+        continue;
+      }
+      if (!levels || !levels.length) continue;
+      const parts = line.split(/\s+/);
+      const id = parts[0].toUpperCase();
+      if (!/^[A-Z]{3}$/.test(id)) continue;
+      const tokens = parts.slice(1).filter((t) => t && t !== "..." && !/^N\/A$/i.test(t));
+      if (!tokens.length) continue;
+      const offset = Math.max(0, levels.length - tokens.length);
+      const rec = { id, levels: [] };
+      tokens.forEach((tok, i) => {
+        const altFt = levels[offset + i];
+        if (!altFt) return;
+        const g = parseFdGroup(tok);
+        if (g) rec.levels.push({ altFt, ...g });
+      });
+      if (rec.levels.length) stations.push(rec);
+    }
+    return stations;
+  }
+  function sampleWindGrid(collection, lat, lon) {
+    const features = collection && Array.isArray(collection.features) ? collection.features : collection;
+    if (!Array.isArray(features)) return null;
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+    const pts = [];
+    for (const f of features) {
+      const coords = f && f.geometry && f.geometry.coordinates;
+      const props = f && f.properties || {};
+      if (!coords || !Number.isFinite(Number(props.wdir)) || !Number.isFinite(Number(props.wspd))) continue;
+      pts.push({ lon: Number(coords[0]), lat: Number(coords[1]), dir: Number(props.wdir), spd: Number(props.wspd) });
+    }
+    if (!pts.length) return null;
+    let wsum = 0;
+    let x = 0;
+    let y = 0;
+    let s = 0;
+    for (const p of pts) {
+      const dlat = lat - p.lat;
+      const dlon = lon - p.lon;
+      const d2 = dlat * dlat + dlon * dlon;
+      if (d2 < 1e-12) return { dir: wrap360(p.dir), spd: p.spd };
+      const w = 1 / d2;
+      const rad = p.dir * Math.PI / 180;
+      x += w * Math.sin(rad);
+      y += w * Math.cos(rad);
+      s += w * p.spd;
+      wsum += w;
+    }
+    if (!(wsum > 0)) return null;
+    return { dir: wrap360(Math.atan2(x, y) * (180 / Math.PI)), spd: s / wsum };
+  }
+  function midpoint(a, b) {
+    const lat1 = parseFloat(a.lat);
+    const lon1 = parseFloat(a.lon);
+    const lat2 = parseFloat(b.lat);
+    const lon2 = parseFloat(b.lon);
+    if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return null;
+    return { lat: (lat1 + lat2) / 2, lon: (lon1 + lon2) / 2 };
+  }
+  function nearestStation(stations, lat, lon) {
+    let best = null;
+    let bestD = Infinity;
+    for (const s of stations) {
+      const known = FD_STATIONS[s.id];
+      if (!known) continue;
+      const d = (known.lat - lat) ** 2 + (known.lon - lon) ** 2;
+      if (d < bestD) {
+        bestD = d;
+        best = s;
+      }
+    }
+    return best || stations[0] || null;
+  }
+  function applyWinds(log, { grids = [], fdStations = [] } = {}) {
+    const next = structuredClone(log);
+    const notes = [];
+    let windFills = 0;
+    let tempFills = 0;
+    const cps = next.checkpoints;
+    for (let i = 0; i < cps.length - 1; i++) {
+      const mid = midpoint(cps[i], cps[i + 1]);
+      const alt = parseFloat(cps[i].altitudeFt);
+      if (!mid || !Number.isFinite(alt)) continue;
+      const levels = [];
+      for (const g of grids) {
+        const sample = sampleWindGrid(g.features || g, mid.lat, mid.lon);
+        if (!sample) continue;
+        levels.push({ altFt: g.altFt, dir: sample.dir, spd: sample.spd, tempC: null, lightVariable: false });
+      }
+      let fdNote = null;
+      if (fdStations.length) {
+        const station = nearestStation(fdStations, mid.lat, mid.lon);
+        if (station) {
+          const fd = windAtAltitude(station.levels, alt);
+          if (fd) {
+            fdNote = station.id;
+            if (!levels.length && fd.dir != null) {
+              levels.push({
+                altFt: alt,
+                dir: fd.dir,
+                spd: fd.spd,
+                temp: fd.temp,
+                tempC: fd.temp,
+                lightVariable: false
+              });
+            } else if (fd.temp != null) {
+              cps[i].tempC = Math.round(fd.temp);
+              cps[i].tempSample = false;
+              tempFills += 1;
+            }
+          }
+        }
+      }
+      if (!levels.length) continue;
+      const profile = levels.length === 1 && levels[0].altFt === alt ? levels[0] : windAtAltitude(levels, alt);
+      if (!profile || profile.dir == null || !Number.isFinite(profile.spd)) continue;
+      cps[i].windFromDeg = Math.round(wrap360(profile.dir));
+      cps[i].windKt = Math.round(profile.spd);
+      cps[i].windSample = false;
+      cps[i].windSource = fdNote && !grids.length ? `FD ${fdNote}` : "AWC wind grid";
+      windFills += 1;
+      const temp = profile.temp != null ? profile.temp : profile.tempC;
+      if (temp != null && cps[i].tempSample !== false) {
+        cps[i].tempC = Math.round(temp);
+        cps[i].tempSample = false;
+        tempFills += 1;
+      }
+    }
+    if (windFills) {
+      notes.push(
+        grids.length ? `Cruise wind filled on ${windFills} leg${windFills === 1 ? "" : "s"} from the Aviation Weather Center wind grid, interpolated to each leg's altitude. Those directions are TRUE, same as the old FB winds \u2014 do not add variation to them.` : `Cruise wind filled on ${windFills} leg${windFills === 1 ? "" : "s"} from the FD bulletin. FD directions are TRUE.`
+      );
+    }
+    if (tempFills) {
+      notes.push(`Cruise temperature filled on ${tempFills} leg${tempFills === 1 ? "" : "s"}. TAS uses this temperature, not the airport temperature.`);
+    } else if (windFills && grids.length) {
+      notes.push(
+        "The wind grid has direction and speed only \u2014 no temperature. The FD wind/temp tables were discontinued on 3 Nov 2026. Type the cruise OAT yourself. TAS needs it."
+      );
+    }
+    const anySample = next.checkpoints.some((c) => c.windSample);
+    next.meta.sampleWeather = anySample;
+    return { log: next, notes, windFills, tempFills };
+  }
+  function applyMetars(log, metars) {
+    const next = structuredClone(log);
+    const notes = [];
+    if (!Array.isArray(metars) || !metars.length) return { log: next, notes, altimeter: null };
+    const byId = new Map(metars.filter((m) => m && m.icaoId).map((m) => [String(m.icaoId).toUpperCase(), m]));
+    const depIdent = (next.checkpoints[0].name || "").toUpperCase();
+    const destIdent = (next.checkpoints[next.checkpoints.length - 1].name || "").toUpperCase();
+    const dep = byId.get(depIdent) || metars[0];
+    const altimeter = dep ? metarAltimeterInHg(dep) : null;
+    if (altimeter != null) {
+      next.plan.altimeterInHg = Math.round(altimeter * 100) / 100;
+      notes.push(
+        `Altimeter set to ${next.plan.altimeterInHg.toFixed(2)} inHg from the ${dep.icaoId || depIdent} METAR. Pressure altitude uses this setting.`
+      );
+    }
+    for (const ident of [depIdent, destIdent]) {
+      const ob = byId.get(ident);
+      if (!ob) continue;
+      const wind = metarSurfaceWind(ob);
+      const windTxt = wind ? `${String(wind.dir).padStart(3, "0")}\xB0 at ${wind.spd} kt` : "wind not in the report";
+      const tempTxt = Number.isFinite(ob.temp) ? `${ob.temp}\xB0C` : "no temp";
+      notes.push(`${ident} surface (not cruise): ${windTxt}, ${tempTxt}. ${ob.rawOb || ""}`.trim());
+    }
+    notes.push("Surface wind was not copied into the cruise wind column. Cruise wind comes from winds aloft.");
+    return { log: next, notes, altimeter };
+  }
+  function describeWindtempError(body) {
+    const msg = body && (body.error || body.message);
+    const text = typeof msg === "string" ? msg : JSON.stringify(body || "");
+    if (/discontinu|NAM|retired/i.test(text)) {
+      return "The FD wind/temp tables (the windtemp endpoint) were discontinued on 3 Nov 2026 when the NAM model was retired. Paste an FD bulletin if you have one, or type wind and temperature by hand. Directions on an FD bulletin are TRUE.";
+    }
+    return text || "The windtemp endpoint did not return a forecast.";
+  }
+
+  // src/app.js
+  var CURRENT_KEY = "navlog-builder.current.v1";
+  var PROFILE_KEY = "navlog-builder.profile.v1";
+  var LIBRARY_KEY = "navlog-builder.library.v1";
+  var root;
+  var state;
+  var model;
+  var ui;
+  var saveTimer = 0;
+  function startApp(mount2) {
+    root = mount2;
+    ui = { selected: 0, topic: "course", teachOpen: true, grids: /* @__PURE__ */ new Map(), fdStations: [] };
+    state = loadCurrent() || practiceLog();
+    recompute();
+    root.innerHTML = shellHtml();
+    renderSheet();
+    updateOutputs();
+    root.addEventListener("input", onInput);
+    root.addEventListener("focusout", onBlur);
+    root.addEventListener("click", onClick);
+    root.addEventListener("change", onChange);
+  }
+  function recompute() {
+    model = solveLog(state.checkpoints, state.plan);
+  }
+  function refresh() {
+    recompute();
+    updateOutputs();
+    scheduleSave();
+  }
+  function shellHtml() {
+    return `
+  <header class="toolbar">
+    <div class="brand"><strong>Navlog Builder</strong><span>${esc2(AIRCRAFT_TYPE)} \xB7 KJQF</span></div>
+    <button type="button" class="primary" data-action="practice">Practice trip</button>
+    <button type="button" data-action="blank">Blank log</button>
+    <button type="button" data-action="print">Print / Save as PDF</button>
+    <button type="button" data-action="weather">Download weather</button>
+    <button type="button" data-action="profile">Aircraft</button>
+    <button type="button" data-action="card">Compass card</button>
+    <button type="button" data-action="save-copy">Save copy</button>
+    <button type="button" data-action="library">Open log</button>
+    <button type="button" data-action="export">Export</button>
+    <button type="button" class="filebtn" data-action="import">Import</button>
+    <input id="import-file" type="file" accept="application/json,.json" hidden>
+  </header>
+  <p class="portrait-hint">Turn the iPad sideways. The sheet is laid out like the paper log, which is landscape. You can still scroll sideways in portrait.</p>
+  <div id="banner" class="banner" hidden></div>
+  <div id="sheet"></div>
+  <aside id="teach" class="teach">
+    <div class="teach-bar">
+      <strong id="teach-kicker">How this number was made</strong>
+      <button type="button" data-action="teach-toggle">Hide</button>
+    </div>
+    <div class="teach-body">
+      <div id="teach-copy"></div>
+      <div>
+        <div id="teach-svg"></div>
+        <div class="legend"><span><i class="swatch track"></i>Track</span><span><i class="swatch nose"></i>Nose / TAS</span><span><i class="swatch wind"></i>Wind</span></div>
+        <div class="fix-edit">
+          <label>Lat of this fix<input id="fix-lat" data-path="fix.lat" data-kind="number" inputmode="decimal"></label>
+          <label>Lon of this fix<input id="fix-lon" data-path="fix.lon" data-kind="number" inputmode="decimal"></label>
+        </div>
+        <p class="fine">Latitude and longitude are how the log measures true course and distance. Clear them if you would rather type the course and the miles yourself.</p>
+      </div>
+    </div>
+  </aside>
+  ${profileDialog()}
+  ${cardDialog()}
+  ${weatherDialog()}
+  ${libraryDialog()}
+  `;
+  }
+  function profileDialog() {
+    return `<dialog id="dlg-profile">
+    <header><h3>Aircraft profile</h3><button type="button" data-action="close">Close</button></header>
+    <div class="body">
+      <p class="warncopy">VERIFY against your PA-28-181 Archer III G1000 POH. Nothing here is a POH number. Cruise TAS and fuel flow stay blank until you type them.</p>
+      <p>Home field for this trainer is KJQF, Concord-Padgett Regional. The type stays ${esc2(AIRCRAFT_TYPE)}. No other airplane is in this app.</p>
+      <label>N-number<input id="prof-n" autocapitalize="characters" placeholder="N____"></label>
+      <label>Cruise CAS, kt<input id="prof-cas" inputmode="decimal" placeholder="from the POH"></label>
+      <label>Cruise fuel flow, GPH<input id="prof-gph" inputmode="decimal" placeholder="from the POH"></label>
+      <label>Taxi and climb allowance, gal<input id="prof-taxi" inputmode="decimal" placeholder="0.0"></label>
+      <label>Usable fuel, gal<input id="prof-usable" inputmode="decimal" placeholder="verify the POH"></label>
+      <label>Variation you want on a new log<input id="prof-var" placeholder="8W"></label>
+      <div class="rowbtns">
+        <button type="button" data-action="profile-save">Save profile on this iPad</button>
+        <button type="button" data-action="profile-apply">Apply saved profile to this log</button>
+      </div>
+    </div>
+  </dialog>`;
+  }
+  function cardDialog() {
+    const cells = [];
+    for (let h = 0; h < 360; h += 30) {
+      const label = String(h).padStart(3, "0");
+      cells.push(`<label>For ${label}\xB0<input data-path="card.${h}" data-kind="number" inputmode="decimal" value="0"></label>`);
+    }
+    return `<dialog id="dlg-card">
+    <header><h3>Deviation card</h3><button type="button" data-action="close">Close</button></header>
+    <div class="body">
+      <p>This is your airplane's compass, not the Earth's. Positive is west and gets added. Negative is east and gets subtracted. 2 means steer 2\xB0 higher than the magnetic heading. Leave zeros until you copy the card in the Archer.</p>
+      <div class="cardgrid">${cells.join("")}</div>
+    </div>
+  </dialog>`;
+  }
+  function weatherDialog() {
+    return `<dialog id="dlg-weather">
+    <header><h3>Download weather</h3><button type="button" data-action="close">Close</button></header>
+    <div class="body">
+      <p id="wx-status" aria-live="polite">Optional. The log works with nothing but what you type.</p>
+      <div class="rowbtns"><button type="button" data-action="wx-go">Try aviationweather.gov</button></div>
+      <div id="wx-links" class="fine"></div>
+      <label>Paste a METAR, an FD bulletin, or a wind-grid JSON
+        <textarea id="wx-paste" rows="6" placeholder="Paste here if the browser blocked the download."></textarea>
+      </label>
+      <label>If this paste is a wind grid, which level is it?
+        <select id="wx-level">
+          <option value="auto">Auto-detect text</option>
+          <option value="030">3,000 ft grid</option>
+          <option value="060">6,000 ft grid</option>
+          <option value="090">9,000 ft grid</option>
+          <option value="120">12,000 ft grid</option>
+        </select>
+      </label>
+      <button type="button" data-action="wx-paste">Apply paste</button>
+      <p class="fine">FB winds and the wind grid are true direction, not magnetic. Do not add variation to them. The FD wind/temp tables were discontinued on 3 Nov 2026. The live wind grid has no temperature, and TAS needs a temperature you type.</p>
+    </div>
+  </dialog>`;
+  }
+  function libraryDialog() {
+    return `<dialog id="dlg-library">
+    <header><h3>Saved logs</h3><button type="button" data-action="close">Close</button></header>
+    <div class="body">
+      <label>Name for this copy<input id="lib-name" placeholder="KJQF local"></label>
+      <button type="button" data-action="lib-save">Save this log on this iPad</button>
+      <div id="lib-list" class="loglist"></div>
+    </div>
+  </dialog>`;
+  }
+  function renderSheet() {
+    recompute();
+    const dep = state.checkpoints[0];
+    const dest = state.checkpoints[state.checkpoints.length - 1];
+    const rows = [];
+    for (let i = 0; i < state.checkpoints.length - 1; i++) rows.push(legRow(state.checkpoints[i], i));
+    rows.push(destRow(dest));
+    const sheet = root.querySelector("#sheet");
+    sheet.innerHTML = `
+    <div class="sheet-top">
+      <div class="stamp">PRACTICE</div>
+      <h1>NAVIGATION LOG</h1>
+      <p class="rev">Column order follows the ATP student navigation log (rev 2018-07-26). Training copy, not an official form.</p>
+    </div>
+    <div class="idline">
+      <label>Date<input data-path="meta.date" data-kind="text" type="date" value="${esc2(state.meta.date || "")}"></label>
+      <label>Aircraft N<input data-path="meta.aircraftN" data-kind="text" value="${esc2(state.meta.aircraftN || "")}" placeholder="N____" autocapitalize="characters"></label>
+      <div><div class="fine">Type</div><div class="aircraft-type">${esc2(AIRCRAFT_TYPE)}</div></div>
+      <div><div class="fine">Route</div><div class="aircraft-type" data-out="route">\u2014</div></div>
+    </div>
+    <div class="airports">
+      ${airportBlock("Departure", dep, 0)}
+      ${airportBlock("Destination", dest, state.checkpoints.length - 1)}
+    </div>
+    <div class="planbar">
+      <label>Altimeter inHg<input data-path="plan.altimeterInHg" data-kind="number" inputmode="decimal" value="${numAttr(state.plan.altimeterInHg)}"></label>
+      <label>Depart time<input data-path="plan.departureTime" data-kind="text" type="time" value="${esc2(state.plan.departureTime || "")}"></label>
+      <label>CAS all legs<input data-path="plan.casKt" data-kind="number" inputmode="decimal" placeholder="POH" value="${numAttr(state.plan.casKt)}"></label>
+      <label>GPH<input data-path="plan.gph" data-kind="number" inputmode="decimal" placeholder="POH" value="${numAttr(state.plan.gph)}"></label>
+      <label>Altitude for every leg<input id="alt-all" inputmode="decimal" placeholder="8500"></label>
+      <button type="button" class="mini" data-action="apply-alt" style="min-width:88px">Set alts</button>
+      <label>Var for every leg<input id="var-all" placeholder="8W" value="${esc2(formatWest(state.plan.variationWestDeg) || "")}"></label>
+      <button type="button" class="mini" data-action="apply-var" style="min-width:88px">Set var</button>
+      <div class="seg" role="group" aria-label="Day or night fuel reserve">
+        <button type="button" data-action="day" aria-pressed="${state.plan.dayNight !== "night"}">Day 30</button>
+        <button type="button" data-action="night" aria-pressed="${state.plan.dayNight === "night"}">Night 45</button>
+      </div>
+      <p class="poh-note">VERIFY against your PA-28-181 Archer III G1000 POH. CAS and GPH are not filled in for you.</p>
+    </div>
+    <p class="swipe">Swipe sideways for wind, heading, time, and fuel. Each row is the leg leaving that checkpoint. Tap a row, then tap i on a number.</p>
+    <div class="table-wrap">
+      <table class="navtable">
+        <thead>
+          <tr>
+            <th class="cp">Check point</th><th>VOR</th><th>Course</th><th>Alt</th><th>Wind</th><th>Temp</th>
+            <th>TAS</th><th>TC</th><th>WCA</th><th>TH</th><th>Var</th><th>MH</th><th>Dev</th><th>CH</th>
+            <th>Dist</th><th>GS</th><th>Time</th><th>Fuel</th>
+          </tr>
+          <tr class="subhead">
+            <th class="cp"></th><th>Ident / freq</th><th>TC</th><th>ft MSL</th><th>Dir / vel \xB7 true</th><th>\xB0C</th>
+            <th>CAS</th><th></th><th>+R / \u2212L</th><th></th><th>\u2212E / +W</th><th></th><th></th><th></th>
+            <th>Leg / rem</th><th>Est / act</th><th>Off \xB7 ETE \xB7 ATE \xB7 ETA \xB7 ATA</th><th>Leg / rem</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.join("")}
+          ${totalsRow()}
+        </tbody>
+      </table>
+    </div>
+    <div class="addrow noprint"><button type="button" data-action="add">Add checkpoint</button></div>
+    <div class="sheet-bottom">
+      <p class="totals-note">Remaining fuel on a row is fuel on board minus taxi, climb, and every en route gallon burned through the end of that leg. It is not the reserve. The reserve stays in the fuel box.</p>
+      ${fuelBox()}
+    </div>
+    <p class="sheet-foot">PRACTICE / TRAINING AID \u2014 verify all data with current charts, POH, and official weather</p>
+  `;
+    fillCardInputs();
+  }
+  function airportBlock(title, cp2, index) {
+    const end = index === state.checkpoints.length - 1;
+    const nameInput = index === 0 || end;
+    return `<section class="airport">
+    <h2>${title}</h2>
+    <div class="fields">
+      ${nameInput ? `<label>Ident<input data-path="cp.${index}.name" data-kind="text" value="${esc2(cp2.name || "")}" autocapitalize="characters"></label>` : `<div><div class="fine">Ident</div><div class="cp-name" data-out="cpname-${index}"></div></div>`}
+      <label>Name<input data-path="cp.${index}.fullName" data-kind="text" value="${esc2(cp2.fullName || "")}"></label>
+      <label>ATIS / AWOS<input data-path="cp.${index}.atis" data-kind="text" value="${esc2(cp2.atis || "")}" inputmode="decimal"></label>
+      <label>Ground<input data-path="cp.${index}.ground" data-kind="text" value="${esc2(cp2.ground || "")}" inputmode="decimal"></label>
+      <label>Tower<input data-path="cp.${index}.tower" data-kind="text" value="${esc2(cp2.tower || "")}" inputmode="decimal"></label>
+      <label>CTAF<input data-path="cp.${index}.ctaf" data-kind="text" value="${esc2(cp2.ctaf || "")}" inputmode="decimal"></label>
+      <label>Elevation ft<input data-path="cp.${index}.elevFt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.elevFt)}"></label>
+      <label>Pattern<input data-path="cp.${index}.pattern" data-kind="text" value="${esc2(cp2.pattern || "")}"></label>
+      <label style="grid-column:1 / -1">Runways<input data-path="cp.${index}.runways" data-kind="text" value="${esc2(cp2.runways || "")}"></label>
+      <label style="grid-column:1 / -1">Notes<textarea data-path="cp.${index}.airportNotes" data-kind="text">${esc2(cp2.airportNotes || "")}</textarea></label>
+    </div>
+  </section>`;
+  }
+  function legRow(cp2, i) {
+    const leg = model.legs[i];
+    const courseVal = cp2.courseManualDeg != null ? cp2.courseManualDeg : leg && leg.tcRounded != null ? leg.tcRounded : "";
+    const distVal = cp2.distanceManualNm != null ? cp2.distanceManualNm : leg && leg.distanceNm != null ? Number(leg.distanceNm.toFixed(1)) : "";
+    const varVal = cp2.variationWestDeg == null ? "" : formatWest(cp2.variationWestDeg) || "";
+    const canUp = i > 1;
+    const canDown = i < state.checkpoints.length - 2;
+    const nameBlock = i === 0 ? `<div class="cp-name" data-out="cpname-0"></div><div class="cp-sub" data-out="cpfull-0"></div>` : `<input data-path="cp.${i}.name" data-kind="text" value="${esc2(cp2.name || "")}" placeholder="Fix" autocapitalize="characters" aria-label="Checkpoint name">
+       <input data-path="cp.${i}.fullName" data-kind="text" value="${esc2(cp2.fullName || "")}" placeholder="Name" aria-label="Checkpoint full name">`;
+    return `<tr data-leg="${i}" class="${i === ui.selected ? "is-selected" : ""}">
+    <td class="cp">
+      ${nameBlock}
+      <input data-path="cp.${i}.remark" data-kind="text" value="${esc2(cp2.remark || "")}" placeholder="Note" aria-label="Checkpoint note">
+      <div class="actions noprint">
+        ${canUp ? `<button type="button" class="mini" data-action="up" data-leg="${i}" aria-label="Move up">\u2191</button>` : ""}
+        ${canDown ? `<button type="button" class="mini" data-action="down" data-leg="${i}" aria-label="Move down">\u2193</button>` : ""}
+        ${i > 0 ? `<button type="button" class="mini" data-action="del" data-leg="${i}" aria-label="Remove checkpoint">\u2715</button>` : ""}
+      </div>
+    </td>
+    <td>
+      <input data-path="cp.${i}.vorIdent" data-kind="text" value="${esc2(cp2.vorIdent || "")}" placeholder="Ident" autocapitalize="characters" aria-label="VOR ident">
+      <input data-path="cp.${i}.vorFreq" data-kind="text" value="${esc2(cp2.vorFreq || "")}" placeholder="Freq" inputmode="decimal" aria-label="VOR frequency">
+    </td>
+    <td>
+      <input data-path="cp.${i}.courseManualDeg" data-kind="number" data-auto="course" data-index="${i}" inputmode="decimal" value="${esc2(courseVal)}" aria-label="True course">
+      <button type="button" class="mini noprint" data-action="auto-course" data-leg="${i}">Auto</button>
+    </td>
+    <td class="alt">
+      <input data-path="cp.${i}.altitudeFt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.altitudeFt)}" aria-label="Cruise altitude">
+      <label class="sub">Sfc ft<input data-path="cp.${i}.terrainFt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.terrainFt)}" aria-label="Terrain under this leg"></label>
+      <div data-out="leg-${i}-vfr"></div>
+      ${info("altitude", i, "Explain altitude")}
+    </td>
+    <td class="${cp2.windSample ? "is-sample" : ""}" data-windcell="${i}">
+      <input data-path="cp.${i}.windFromDeg" data-kind="number" inputmode="decimal" value="${numAttr(cp2.windFromDeg)}" placeholder="dir" aria-label="Wind direction true">
+      <span class="unit">\xB0 true</span>
+      <input data-path="cp.${i}.windKt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.windKt)}" placeholder="kt" aria-label="Wind speed knots">
+      ${info("wind", i, "Explain the wind")}
+    </td>
+    <td class="${cp2.tempSample ? "is-sample" : ""}" data-tempcell="${i}">
+      <input data-path="cp.${i}.tempC" data-kind="number" inputmode="decimal" value="${numAttr(cp2.tempC)}" placeholder="\xB0C" aria-label="Outside air temperature Celsius">
+    </td>
+    <td>
+      <label class="sub">CAS<input data-path="cp.${i}.casKt" data-kind="number" inputmode="decimal" placeholder="plan" value="${numAttr(cp2.casKt)}" aria-label="CAS for this leg only"></label>
+      <div class="calc" data-topic="tas" data-leg="${i}">TAS <span class="num" data-out="leg-${i}-tas">\u2014</span>${info("tas", i, "Explain true airspeed")}</div>
+      <div class="fine" data-out="leg-${i}-casnote"></div>
+      <label class="sub">or TAS<input data-path="cp.${i}.tasOverrideKt" data-kind="number" inputmode="decimal" placeholder="POH" value="${numAttr(cp2.tasOverrideKt)}" aria-label="Entered true airspeed"></label>
+    </td>
+    <td><div class="calc" data-topic="course" data-leg="${i}"><span class="num" data-out="leg-${i}-tc">\u2014</span>${info("course", i, "Explain true course")}</div></td>
+    <td><div class="calc" data-topic="wca" data-leg="${i}"><span class="num" data-out="leg-${i}-wca">\u2014</span>${info("wca", i, "Explain wind correction")}</div></td>
+    <td><div class="calc" data-topic="th" data-leg="${i}"><span class="num" data-out="leg-${i}-th">\u2014</span>${info("th", i, "Explain true heading")}</div></td>
+    <td>
+      <input data-path="cp.${i}.variationWestDeg" data-kind="variation" value="${esc2(varVal)}" placeholder="8W" aria-label="Magnetic variation">
+      ${info("var", i, "Explain variation")}
+    </td>
+    <td><div class="calc" data-topic="mh" data-leg="${i}"><span class="num" data-out="leg-${i}-mh">\u2014</span>${info("mh", i, "Explain magnetic heading")}</div></td>
+    <td><div class="calc" data-topic="dev" data-leg="${i}"><span class="num" data-out="leg-${i}-dev">\u2014</span>${info("dev", i, "Explain deviation")}</div></td>
+    <td><div class="calc" data-topic="ch" data-leg="${i}"><span class="num" data-out="leg-${i}-ch">\u2014</span>${info("ch", i, "Explain compass heading")}</div></td>
+    <td>
+      <label class="sub">Leg<input data-path="cp.${i}.distanceManualNm" data-kind="number" data-auto="dist" data-index="${i}" inputmode="decimal" value="${esc2(distVal)}" aria-label="Leg distance nautical miles"></label>
+      <div class="fine">Rem <span class="num" data-out="leg-${i}-rem">\u2014</span></div>
+      <button type="button" class="mini noprint" data-action="auto-dist" data-leg="${i}">Auto</button>
+      ${info("dist", i, "Explain distance")}
+    </td>
+    <td>
+      <div class="calc" data-topic="gs" data-leg="${i}">Est <span class="num" data-out="leg-${i}-gs">\u2014</span>${info("gs", i, "Explain groundspeed")}</div>
+      <label class="sub">Act<input data-path="cp.${i}.gsActualKt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.gsActualKt)}" aria-label="Actual groundspeed"></label>
+      <div class="fine" data-out="leg-${i}-gsnote"></div>
+    </td>
+    <td>
+      <label class="sub">Off<input data-path="cp.${i}.timeOff" data-kind="text" type="time" value="${esc2(cp2.timeOff || "")}" aria-label="Time off this checkpoint"></label>
+      <div class="fine">ETE <span class="num" data-out="leg-${i}-ete">\u2014</span></div>
+      <div class="fine">ATE <span class="num" data-out="leg-${i}-ate">\u2014</span></div>
+      <div class="fine">ETA <span class="num" data-out="leg-${i}-eta">\u2014</span></div>
+      <label class="sub">ATA<input data-path="cp.${i}.ata" data-kind="text" type="time" value="${esc2(cp2.ata || "")}" aria-label="Actual time of arrival at the next checkpoint"></label>
+      ${info("time", i, "Explain time")}
+    </td>
+    <td>
+      <div class="calc pre" data-topic="fuel" data-leg="${i}"><span data-out="leg-${i}-fuel">\u2014</span>${info("fuel", i, "Explain fuel")}</div>
+    </td>
+  </tr>`;
+  }
+  function destRow(cp2) {
+    const i = state.checkpoints.length - 1;
+    return `<tr>
+    <td class="cp">
+      <div class="cp-name" data-out="cpname-${i}"></div>
+      <div class="cp-sub" data-out="cpfull-${i}"></div>
+      <div class="fine">Arrive. The leg into here is the row above.</div>
+    </td>
+    <td colspan="13"></td>
+    <td><div class="fine">Rem</div><div class="num">0</div></td>
+    <td></td>
+    <td><div class="fine">ETA</div><div class="num" data-out="dest-eta">\u2014</div></td>
+    <td><div class="fine">Fuel left</div><div class="num" data-out="dest-fuel">\u2014</div></td>
+  </tr>`;
+  }
+  function totalsRow() {
+    return `<tr>
+    <td class="cp"><strong>Totals</strong></td>
+    <td colspan="13"></td>
+    <td><strong class="num" data-out="total-dist">\u2014</strong></td>
+    <td></td>
+    <td><strong class="num" data-out="total-time">\u2014</strong><div class="fine" data-out="total-eta"></div></td>
+    <td><strong class="num pre" data-out="total-fuel">\u2014</strong></td>
+  </tr>`;
+  }
+  function fuelBox() {
+    return `<section class="fuelbox">
+    <h3>FUEL</h3>
+    <div class="fuel-row"><label>Taxi / climb allowance, gal<input data-path="plan.taxiClimbGal" data-kind="number" inputmode="decimal" placeholder="0.0" value="${numAttr(state.plan.taxiClimbGal)}"></label><span></span></div>
+    <div class="fuel-row"><span>En route burn</span><strong data-out="fuel-enroute">\u2014</strong></div>
+    <div class="fuel-row"><span data-out="fuel-far-label">FAR reserve</span><strong data-out="fuel-far">\u2014</strong></div>
+    <div class="fuel-row"><label>Personal reserve, gal<input data-path="plan.personalReserveGal" data-kind="number" inputmode="decimal" placeholder="0.0" value="${numAttr(state.plan.personalReserveGal)}"></label><span></span></div>
+    <div class="fuel-row"><span>Fuel required</span><strong data-out="fuel-required">\u2014</strong></div>
+    <div class="fuel-row"><label>Fuel on board, gal<input data-path="plan.fuelOnBoardGal" data-kind="number" inputmode="decimal" placeholder="gal" value="${numAttr(state.plan.fuelOnBoardGal)}"></label><span></span></div>
+    <div class="fuel-row"><span>Extra (on board \u2212 required)</span><strong data-out="fuel-extra">\u2014</strong></div>
+    <div class="fuel-row"><span class="fine" data-out="usable-hint"></span><button type="button" class="i" data-topic="fuelbox" aria-label="Explain the fuel box">i</button></div>
+  </section>`;
+  }
+  function info(topic, leg, label) {
+    return `<button type="button" class="i noprint" data-topic="${topic}" data-leg="${leg}" aria-label="${esc2(label)}">i</button>`;
+  }
+  function updateOutputs() {
+    const dep = state.checkpoints[0];
+    const dest = state.checkpoints[state.checkpoints.length - 1];
+    setText("route", `${dep.name || "____"} \u2192 ${dest.name || "____"}`);
+    state.checkpoints.forEach((cp2, i) => {
+      setText(`cpname-${i}`, cp2.name || "\u2014");
+      setText(`cpfull-${i}`, cp2.fullName || "");
+    });
+    model.legs.forEach((leg, i) => {
+      setText(`leg-${i}-tc`, leg.tcRounded == null ? "\u2014" : String(leg.tcRounded));
+      setText(`leg-${i}-tas`, leg.tas == null ? "\u2014" : formatFixed(leg.tas, 1));
+      setText(`leg-${i}-wca`, leg.wcaLabel || "\u2014");
+      setText(`leg-${i}-th`, leg.thRounded == null ? "\u2014" : String(leg.thRounded));
+      setText(`leg-${i}-mh`, leg.mhRounded == null ? "\u2014" : String(leg.mhRounded));
+      setText(`leg-${i}-dev`, leg.devLabel || "\u2014");
+      setText(`leg-${i}-ch`, leg.chRounded == null ? "\u2014" : String(leg.chRounded));
+      setText(`leg-${i}-rem`, leg.distRemNm == null ? "\u2014" : formatFixed(leg.distRemNm, 1));
+      setText(`leg-${i}-gs`, leg.gs == null ? "\u2014" : formatFixed(leg.gs, 1));
+      setText(`leg-${i}-ete`, leg.eteMin == null ? "\u2014" : formatMinutes(leg.eteMin));
+      setText(`leg-${i}-ate`, leg.ateMin == null ? "\u2014" : String(leg.ateMin));
+      setText(`leg-${i}-eta`, leg.etaClock || "\u2014");
+      setText(`leg-${i}-fuel`, fuelLines(leg));
+      setText(`leg-${i}-gsnote`, leg.gsActualComputed ? `from clock ${formatFixed(leg.gsActual, 0)}` : "");
+      const casNote = leg.tasSource === "entered" ? "Using the TAS you typed." : leg.cas == null ? "Type CAS from the POH, or type TAS." : state.checkpoints[i].casKt == null ? `Using plan CAS ${formatFixed(leg.cas, 0)}.` : "Using this leg's CAS.";
+      setText(`leg-${i}-casnote`, casNote);
+      const vfrEl = root.querySelector(`[data-out="leg-${i}-vfr"]`);
+      if (vfrEl) vfrEl.innerHTML = vfrBadge(leg.vfr);
+      const windCell = root.querySelector(`[data-windcell="${i}"]`);
+      if (windCell) windCell.classList.toggle("is-sample", !!state.checkpoints[i].windSample);
+      const tempCell = root.querySelector(`[data-tempcell="${i}"]`);
+      if (tempCell) tempCell.classList.toggle("is-sample", !!state.checkpoints[i].tempSample);
+      const row = root.querySelector(`tr[data-leg="${i}"]`);
+      if (row) {
+        row.classList.toggle("is-selected", i === ui.selected);
+        row.classList.toggle("is-bad", !!(leg.vfr && (leg.vfr.reason === "wrong-altitude" || leg.vfr.reason === "below-surface")));
+      }
+      const course = root.querySelector(`[data-auto="course"][data-index="${i}"]`);
+      if (course && document.activeElement !== course && state.checkpoints[i].courseManualDeg == null && leg.tcRounded != null) {
+        course.value = String(leg.tcRounded);
+      }
+      const dist = root.querySelector(`[data-auto="dist"][data-index="${i}"]`);
+      if (dist && document.activeElement !== dist && state.checkpoints[i].distanceManualNm == null && leg.distanceNm != null) {
+        dist.value = formatFixed(leg.distanceNm, 1);
+      }
+      course && course.classList.toggle("is-manual", state.checkpoints[i].courseManualDeg != null);
+      dist && dist.classList.toggle("is-manual", state.checkpoints[i].distanceManualNm != null);
+    });
+    const last = model.legs[model.legs.length - 1];
+    setText("dest-eta", last && last.etaClock ? last.etaClock : "\u2014");
+    setText("dest-fuel", last && last.fuelRemGal != null ? `${formatFixed(last.fuelRemGal, 1)} gal` : "\u2014");
+    setText("total-dist", model.totals.distanceNm == null ? "\u2014" : `${formatFixed(model.totals.distanceNm, 1)} nm`);
+    setText("total-time", model.totals.eteMin == null ? "\u2014" : `${formatMinutes(model.totals.eteMin)} min`);
+    setText("total-eta", model.totals.etaClock ? `ETA ${model.totals.etaClock}` : "");
+    setText("total-fuel", model.totals.legFuelGal == null ? "\u2014" : `${formatFixed(model.totals.legFuelGal, 1)} gal`);
+    const f = model.fuel;
+    const farLabel = f.dayNight === "night" ? "FAR 91.151 night VFR reserve, 45 min" : "FAR 91.151 day VFR reserve, 30 min";
+    setText("fuel-far-label", farLabel);
+    setText("fuel-enroute", gal(f.enrouteGal));
+    setText("fuel-far", gal(f.farGal));
+    setText("fuel-required", gal(f.requiredGal));
+    const extra = root.querySelector('[data-out="fuel-extra"]');
+    if (extra) {
+      extra.textContent = gal(f.extraGal);
+      extra.classList.toggle("is-short", f.extraGal != null && f.extraGal < -0.05);
+    }
+    const profile = loadProfile();
+    setText("usable-hint", profile && profile.usableGal != null ? `POH usable you saved: ${profile.usableGal} gal. Verify it.` : "Usable fuel: save it in Aircraft after you read the POH.");
+    for (const btn of root.querySelectorAll(".seg button")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.action === "night" === (state.plan.dayNight === "night")));
+    }
+    const sample = state.checkpoints.some((c) => c.windSample || c.tempSample);
+    const banner = root.querySelector("#banner");
+    if (banner && !banner.dataset.lock) {
+      if (sample) {
+        banner.hidden = false;
+        banner.className = "banner";
+        banner.textContent = "Sample wind 290\xB0 true at 22 kt and +3\xB0C are practice numbers, not a forecast. Directions are true. Replace them before you fly. CAS and GPH are blank until you type them from the POH.";
+      } else if (!banner.dataset.custom) {
+        banner.hidden = true;
+      }
+    }
+    updateTeach();
+    const saveEl = root.querySelector("#save-state");
+    if (saveEl) saveEl.textContent = "";
+  }
+  function updateTeach() {
+    const leg = model.legs[ui.selected] || null;
+    const copy = root.querySelector("#teach-copy");
+    const svg = root.querySelector("#teach-svg");
+    const kicker = root.querySelector("#teach-kicker");
+    const explained = explainTopic(ui.topic, leg, model);
+    if (copy) {
+      copy.innerHTML = `<h3>${esc2(explained.title)}</h3>${explained.paragraphs.map((p) => `<p>${esc2(p)}</p>`).join("")}${explained.formula ? `<pre>${esc2(explained.formula)}</pre>` : ""}`;
+    }
+    if (svg) svg.innerHTML = windTriangleSvg(leg);
+    if (kicker) {
+      kicker.textContent = leg ? `Leg ${leg.index + 1}: ${leg.fromName || "fix"} \u2192 ${leg.toName || "next"}` : "How this number was made";
+    }
+    const cp2 = state.checkpoints[ui.selected];
+    const lat = root.querySelector("#fix-lat");
+    const lon = root.querySelector("#fix-lon");
+    if (cp2 && lat && document.activeElement !== lat) lat.value = cp2.lat ?? "";
+    if (cp2 && lon && document.activeElement !== lon) lon.value = cp2.lon ?? "";
+    root.classList.toggle("teach-closed", !ui.teachOpen);
+    document.body.classList.toggle("teach-closed", !ui.teachOpen);
+    const toggle = root.querySelector("[data-action='teach-toggle']");
+    if (toggle) toggle.textContent = ui.teachOpen ? "Hide" : "Show why";
+  }
+  function fuelLines(leg) {
+    if (leg.legFuelGal == null) return "\u2014";
+    const lines = [];
+    if (leg.taxiGal > 0) {
+      lines.push(`${formatFixed(leg.enrouteGal, 1)} enrt`);
+      lines.push(`+${formatFixed(leg.taxiGal, 1)} taxi`);
+    }
+    lines.push(`${formatFixed(leg.legFuelGal, 1)} leg`);
+    if (leg.fuelRemGal != null) lines.push(`${formatFixed(leg.fuelRemGal, 1)} rem`);
+    return lines.join("\n");
+  }
+  function vfrBadge(v) {
+    if (!v || v.reason === "missing") return "";
+    if (v.reason === "at-or-below-3000-agl") return `<span class="vfr na">\u22643,000 AGL</span>`;
+    if (v.reason === "class-a") return `<span class="vfr na">Class A</span>`;
+    if (v.reason === "below-surface") return `<span class="vfr bad">Below terrain</span>`;
+    if (v.ok) return `<span class="vfr ok">91.159 OK</span>`;
+    return `<span class="vfr bad">91.159</span>`;
+  }
+  function onInput(e) {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.path) return;
+    const read = readInput(el);
+    if (read.skip) return;
+    assign(el.dataset.path, read.value);
+    refresh();
+  }
+  function onBlur(e) {
+    const el = e.target;
+    if (!el.dataset) return;
+    if (el.dataset.kind === "variation" && el.value.trim()) {
+      const n2 = parseVariation(el.value);
+      if (n2 != null) el.value = formatWest(n2) || "";
+    }
+    if (el.dataset.auto) updateOutputs();
+  }
+  function onChange(e) {
+    if (e.target && e.target.id === "import-file") importFile(e.target.files && e.target.files[0]);
+  }
+  function onClick(e) {
+    const actionEl = e.target.closest("[data-action]");
+    if (actionEl) {
+      doAction(actionEl);
+      return;
+    }
+    const topicEl = e.target.closest("[data-topic]");
+    if (topicEl) {
+      ui.topic = topicEl.dataset.topic || ui.topic;
+      if (topicEl.dataset.leg != null) ui.selected = clampLeg(Number(topicEl.dataset.leg));
+      updateOutputs();
+      return;
+    }
+    const row = e.target.closest("tr[data-leg]");
+    if (row) {
+      ui.selected = clampLeg(Number(row.dataset.leg));
+      updateOutputs();
+    }
+  }
+  function doAction(el) {
+    const action = el.dataset.action;
+    const leg = el.dataset.leg != null ? Number(el.dataset.leg) : null;
+    if (action === "teach-toggle") {
+      ui.teachOpen = !ui.teachOpen;
+      updateOutputs();
+      return;
+    }
+    if (action === "print") {
+      window.print();
+      return;
+    }
+    if (action === "close") {
+      const dlg = el.closest("dialog");
+      if (dlg) dlg.close();
+      return;
+    }
+    if (action === "practice") {
+      if (window.confirm("Replace this log with the KJQF to KAVL practice trip?")) loadLog(practiceLog());
+      return;
+    }
+    if (action === "blank") {
+      if (window.confirm("Start a blank log? The one on screen stays in the saved copy list only if you saved it.")) loadLog(blankWithProfile());
+      return;
+    }
+    if (action === "add") {
+      addCheckpoint();
+      return;
+    }
+    if (action === "del" && leg != null) {
+      removeCheckpoint(leg);
+      return;
+    }
+    if (action === "up" && leg != null) moveCheckpoint(leg, -1);
+    if (action === "down" && leg != null) moveCheckpoint(leg, 1);
+    if (action === "auto-course" && leg != null) {
+      state.checkpoints[leg].courseManualDeg = null;
+      renderSheet();
+      refresh();
+      return;
+    }
+    if (action === "auto-dist" && leg != null) {
+      state.checkpoints[leg].distanceManualNm = null;
+      renderSheet();
+      refresh();
+      return;
+    }
+    if (action === "apply-alt") {
+      const n2 = parseFloat(root.querySelector("#alt-all").value);
+      if (!Number.isFinite(n2)) return;
+      for (let i = 0; i < state.checkpoints.length - 1; i++) state.checkpoints[i].altitudeFt = n2;
+      renderSheet();
+      refresh();
+      return;
+    }
+    if (action === "apply-var") {
+      const n2 = parseVariation(root.querySelector("#var-all").value || "");
+      if (n2 == null) return;
+      state.plan.variationWestDeg = n2;
+      for (let i = 0; i < state.checkpoints.length - 1; i++) state.checkpoints[i].variationWestDeg = n2;
+      renderSheet();
+      refresh();
+      return;
+    }
+    if (action === "day" || action === "night") {
+      state.plan.dayNight = action;
+      refresh();
+      for (const btn of root.querySelectorAll(".seg button")) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.action === action));
+      }
+      return;
+    }
+    if (action === "profile") openProfile();
+    if (action === "profile-save") saveProfileFromDialog();
+    if (action === "profile-apply") applySavedProfile();
+    if (action === "card") openCard();
+    if (action === "weather") openWeather();
+    if (action === "wx-go") downloadWeather();
+    if (action === "wx-paste") applyPaste();
+    if (action === "save-copy" || action === "library") openLibrary();
+    if (action === "lib-save") saveLibraryCopy();
+    if (action === "export") exportJson();
+    if (action === "import") root.querySelector("#import-file").click();
+  }
+  function addCheckpoint() {
+    const cp2 = newCheckpoint("");
+    const prev = state.checkpoints[state.checkpoints.length - 2];
+    if (prev) {
+      cp2.altitudeFt = prev.altitudeFt;
+      cp2.terrainFt = prev.terrainFt;
+      cp2.windFromDeg = prev.windFromDeg;
+      cp2.windKt = prev.windKt;
+      cp2.tempC = prev.tempC;
+      cp2.windSample = !!prev.windSample;
+      cp2.tempSample = !!prev.tempSample;
+      cp2.variationWestDeg = prev.variationWestDeg;
+    }
+    state.checkpoints.splice(state.checkpoints.length - 1, 0, cp2);
+    ui.selected = state.checkpoints.length - 2;
+    renderSheet();
+    refresh();
+  }
+  function removeCheckpoint(i) {
+    if (i <= 0 || i >= state.checkpoints.length - 1) return;
+    state.checkpoints.splice(i, 1);
+    ui.selected = clampLeg(Math.min(ui.selected, state.checkpoints.length - 2));
+    renderSheet();
+    refresh();
+  }
+  function moveCheckpoint(i, dir) {
+    const j = i + dir;
+    if (i <= 0 || j <= 0 || i >= state.checkpoints.length - 1 || j >= state.checkpoints.length - 1) return;
+    const [row] = state.checkpoints.splice(i, 1);
+    state.checkpoints.splice(j, 0, row);
+    ui.selected = j;
+    renderSheet();
+    refresh();
+  }
+  function loadLog(log) {
+    state = log;
+    ui.selected = 0;
+    ui.topic = "course";
+    ui.grids = /* @__PURE__ */ new Map();
+    ui.fdStations = [];
+    const banner = root.querySelector("#banner");
+    if (banner) {
+      delete banner.dataset.lock;
+      delete banner.dataset.custom;
+    }
+    recompute();
+    renderSheet();
+    updateOutputs();
+    scheduleSave();
+  }
+  function clampLeg(n2) {
+    const max = Math.max(0, model.legs.length - 1);
+    if (!Number.isFinite(n2)) return 0;
+    return Math.max(0, Math.min(max, n2));
+  }
+  function readInput(el) {
+    const kind = el.dataset.kind || "text";
+    const raw = el.value;
+    if (kind === "text") return { value: raw };
+    if (kind === "variation") {
+      if (raw.trim() === "") return { value: null };
+      const n3 = parseVariation(raw);
+      if (n3 == null) return { skip: true };
+      return { value: n3 };
+    }
+    const trimmed = raw.trim();
+    if (trimmed === "") return { value: null };
+    if (trimmed === "-" || trimmed === "." || trimmed === "-.") return { skip: true };
+    const n2 = parseFloat(trimmed);
+    if (!Number.isFinite(n2)) return { skip: true };
+    return { value: n2 };
+  }
+  function assign(path, value) {
+    const parts = path.split(".");
+    const head = parts[0];
+    if (head === "plan") {
+      state.plan[parts[1]] = value;
+      return;
+    }
+    if (head === "meta") {
+      state.meta[parts[1]] = value;
+      return;
+    }
+    if (head === "card") {
+      state.plan.deviationCard[parts[1]] = value == null ? 0 : value;
+      return;
+    }
+    if (head === "fix") {
+      const cp2 = state.checkpoints[ui.selected];
+      if (!cp2) return;
+      cp2[parts[1]] = value == null ? "" : value;
+      return;
+    }
+    if (head === "cp") {
+      const cp2 = state.checkpoints[Number(parts[1])];
+      if (!cp2) return;
+      const field = parts[2];
+      cp2[field] = value;
+      if (field === "windFromDeg" || field === "windKt") {
+        cp2.windSample = false;
+        state.meta.sampleWeather = state.checkpoints.some((c) => c.windSample);
+      }
+      if (field === "tempC") cp2.tempSample = false;
+    }
+  }
+  function openProfile() {
+    const saved = loadProfile() || {};
+    root.querySelector("#prof-n").value = saved.aircraftN || state.meta.aircraftN || "";
+    root.querySelector("#prof-cas").value = saved.casKt ?? "";
+    root.querySelector("#prof-gph").value = saved.gph ?? "";
+    root.querySelector("#prof-taxi").value = saved.taxiClimbGal ?? "";
+    root.querySelector("#prof-usable").value = saved.usableGal ?? "";
+    root.querySelector("#prof-var").value = saved.variationWestDeg != null ? formatWest(saved.variationWestDeg) : "8W";
+    root.querySelector("#dlg-profile").showModal();
+  }
+  function saveProfileFromDialog() {
+    const profile = {
+      version: 1,
+      aircraftN: root.querySelector("#prof-n").value.trim(),
+      casKt: parseOrNull(root.querySelector("#prof-cas").value),
+      gph: parseOrNull(root.querySelector("#prof-gph").value),
+      taxiClimbGal: parseOrNull(root.querySelector("#prof-taxi").value),
+      usableGal: parseOrNull(root.querySelector("#prof-usable").value),
+      variationWestDeg: parseVariation(root.querySelector("#prof-var").value || ""),
+      typeName: AIRCRAFT_TYPE
+    };
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+    showBanner("Aircraft profile saved on this iPad. It is not from a POH until you typed it from yours.", false);
+    root.querySelector("#dlg-profile").close();
+    updateOutputs();
+  }
+  function applySavedProfile() {
+    const profile = loadProfile();
+    if (!profile) {
+      showBanner("No aircraft profile is saved yet. Open Aircraft, type the POH numbers, and save.", true);
+      return;
+    }
+    if (profile.aircraftN) state.meta.aircraftN = profile.aircraftN;
+    if (profile.casKt != null) state.plan.casKt = profile.casKt;
+    if (profile.gph != null) state.plan.gph = profile.gph;
+    if (profile.taxiClimbGal != null) state.plan.taxiClimbGal = profile.taxiClimbGal;
+    if (profile.variationWestDeg != null) {
+      state.plan.variationWestDeg = profile.variationWestDeg;
+      for (let i = 0; i < state.checkpoints.length - 1; i++) state.checkpoints[i].variationWestDeg = profile.variationWestDeg;
+    }
+    const dlg = root.querySelector("#dlg-profile");
+    if (dlg.open) dlg.close();
+    renderSheet();
+    refresh();
+    showBanner("Saved profile applied. Those performance numbers are whatever you typed from the POH.", false);
+  }
+  function blankWithProfile() {
+    const log = blankLog();
+    const profile = loadProfile();
+    if (!profile) return log;
+    if (profile.aircraftN) log.meta.aircraftN = profile.aircraftN;
+    if (profile.casKt != null) log.plan.casKt = profile.casKt;
+    if (profile.gph != null) log.plan.gph = profile.gph;
+    if (profile.taxiClimbGal != null) log.plan.taxiClimbGal = profile.taxiClimbGal;
+    if (profile.variationWestDeg != null) log.plan.variationWestDeg = profile.variationWestDeg;
+    return log;
+  }
+  function openCard() {
+    fillCardInputs();
+    root.querySelector("#dlg-card").showModal();
+  }
+  function fillCardInputs() {
+    const card = state.plan.deviationCard || emptyDeviationCard();
+    for (let h = 0; h < 360; h += 30) {
+      const input = root.querySelector(`[data-path="card.${h}"]`);
+      if (input && document.activeElement !== input) input.value = card[String(h)] ?? 0;
+    }
+  }
+  function openWeather() {
+    const box = root.querySelector("#wx-links");
+    if (box) box.innerHTML = weatherLinkHtml();
+    root.querySelector("#dlg-weather").showModal();
+  }
+  function weatherLinkHtml() {
+    const dep = (state.checkpoints[0].name || "KJQF").trim().toUpperCase();
+    const dest = (state.checkpoints[state.checkpoints.length - 1].name || "KAVL").trim().toUpperCase();
+    const ids = [dep, dest].filter((id) => /^[A-Z0-9]{3,4}$/.test(id)).map((id) => id.length === 3 ? `K${id}` : id);
+    const bbox = routeBbox(state.checkpoints) || "35.200,-82.800,35.700,-80.400";
+    const links = [
+      ["METARs", metarUrl(ids.length ? ids : ["KJQF"])],
+      ["FD wind/temp", windtempUrl()],
+      ...levelsForLog().map((level) => [`Wind grid ${level.altFt.toLocaleString()} ft`, windGridUrl(level.code, bbox)])
+    ];
+    return links.map(([label, url]) => `<div><a href="${esc2(url)}" target="_blank" rel="noopener">${esc2(label)}</a></div>`).join("");
+  }
+  function levelsForLog() {
+    const need = /* @__PURE__ */ new Set();
+    const codes = AWC_WIND_LEVELS;
+    for (const cp2 of state.checkpoints) {
+      const alt = parseFloat(cp2.altitudeFt);
+      if (!Number.isFinite(alt)) continue;
+      if (alt <= codes[0].altFt) need.add(codes[0]);
+      else if (alt >= codes[codes.length - 1].altFt) need.add(codes[codes.length - 1]);
+      else {
+        for (let i = 0; i < codes.length - 1; i++) {
+          if (alt >= codes[i].altFt && alt <= codes[i + 1].altFt) {
+            need.add(codes[i]);
+            need.add(codes[i + 1]);
+          }
+        }
+      }
+    }
+    if (!need.size) codes.slice(0, 3).forEach((c) => need.add(c));
+    return [...need];
+  }
+  async function downloadWeather() {
+    const status = root.querySelector("#wx-status");
+    if (status) status.textContent = "Asking aviationweather.gov\u2026";
+    const dep = (state.checkpoints[0].name || "").trim().toUpperCase();
+    const dest = (state.checkpoints[state.checkpoints.length - 1].name || "").trim().toUpperCase();
+    const ids = [dep, dest].filter((id) => /^[A-Z0-9]{3,4}$/.test(id)).map((id) => id.length === 3 ? `K${id}` : id);
+    const bbox = routeBbox(state.checkpoints);
+    const jobs = [];
+    if (ids.length) jobs.push(fetchText(metarUrl(ids)).then((body) => ({ kind: "metar", body })));
+    jobs.push(fetchText(windtempUrl()).then((body) => ({ kind: "fd", body })));
+    if (bbox) {
+      for (const level of levelsForLog()) {
+        jobs.push(fetchText(windGridUrl(level.code, bbox)).then((body) => ({ kind: "grid", level, body })));
+      }
+    }
+    try {
+      const results = await Promise.all(jobs);
+      ingestResults(results);
+    } catch (err) {
+      const timedOut = err && err.message === "timeout";
+      const blocked = !timedOut && (!err || err.message === "cors" || err.name === "TypeError");
+      const message = timedOut ? "The weather request took too long and was stopped. Nothing on the log was changed. Type the wind, temperature, and altimeter yourself, or paste a response below." : blocked ? "The browser blocked the download. aviationweather.gov does not let other pages read its data \u2014 the Data API says cross-origin sharing is not permitted. Nothing on the log was changed. Type the wind, the temperature, and the altimeter yourself. The log works fully offline. Or open a link below, copy the response, and paste it here." : "The weather request failed. Nothing on the log was changed. You can still type every number.";
+      if (status) status.textContent = message;
+      showBanner(message, true);
+    }
+  }
+  async function fetchText(url) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8e3);
+    let res;
+    try {
+      res = await fetch(url, { signal: ctrl.signal, headers: { Accept: "application/json, text/plain, */*" } });
+    } catch (err) {
+      const e = new Error(err && err.name === "AbortError" ? "timeout" : "cors");
+      e.cause = err;
+      e.url = url;
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+    return { ok: res.ok, status: res.status, text: await res.text(), url };
+  }
+  function ingestResults(results) {
+    const notes = [];
+    let metars = null;
+    ui.fdStations = [];
+    for (const item of results) {
+      let json = null;
+      try {
+        json = JSON.parse(item.body.text);
+      } catch {
+        json = null;
+      }
+      if (item.kind === "metar" && item.body.ok && Array.isArray(json)) metars = json;
+      if (item.kind === "fd") {
+        if (json && json.error) notes.push(describeWindtempError(json));
+        else if (item.body.ok) ui.fdStations = parseFdBulletin(item.body.text);
+      }
+      if (item.kind === "grid" && item.body.ok && json && Array.isArray(json.features) && json.features.length) {
+        ui.grids.set(item.level.altFt, json.features);
+      }
+    }
+    applyAccumulatedWeather(metars, notes);
+  }
+  function applyAccumulatedWeather(metars, extraNotes) {
+    let next = state;
+    const notes = [...extraNotes || []];
+    if (metars) {
+      const applied = applyMetars(next, metars);
+      next = applied.log;
+      notes.push(...applied.notes);
+    }
+    const grids = [...ui.grids.entries()].map(([altFt, features]) => ({ altFt, features }));
+    if (grids.length || ui.fdStations.length) {
+      const applied = applyWinds(next, { grids, fdStations: ui.fdStations });
+      next = applied.log;
+      notes.push(...applied.notes);
+    }
+    state = next;
+    renderSheet();
+    refresh();
+    const message = notes.filter(Boolean).join(" ") || "Weather came back empty. Nothing useful was filled in.";
+    const status = root.querySelector("#wx-status");
+    if (status) status.textContent = message;
+    showBanner(message, false);
+  }
+  function applyPaste() {
+    const text = root.querySelector("#wx-paste").value.trim();
+    const levelCode = root.querySelector("#wx-level").value;
+    if (!text) return;
+    let json = null;
+    if (text.startsWith("{") || text.startsWith("[")) {
+      try {
+        json = JSON.parse(text);
+      } catch {
+        json = null;
+      }
+      if (!json) {
+        showBanner("That paste is not valid JSON.", true);
+        return;
+      }
+    }
+    if (json && json.error) {
+      const message = describeWindtempError(json);
+      const status = root.querySelector("#wx-status");
+      if (status) status.textContent = message;
+      showBanner(message, true);
+      return;
+    }
+    if (Array.isArray(json) && json[0] && (json[0].icaoId || json[0].rawOb)) {
+      applyAccumulatedWeather(json, []);
+      return;
+    }
+    if (json && (json.type === "FeatureCollection" || Array.isArray(json.features))) {
+      const level = AWC_WIND_LEVELS.find((l) => l.code === levelCode);
+      if (!level) {
+        showBanner("Choose the altitude of this wind grid, then apply the paste again.", true);
+        return;
+      }
+      ui.grids.set(level.altFt, json.features || []);
+      applyAccumulatedWeather(null, []);
+      return;
+    }
+    if (/^FT\b/im.test(text) || /\b\d{4}[+-]\d{2}\b/.test(text)) {
+      ui.fdStations = parseFdBulletin(text);
+      if (!ui.fdStations.length) {
+        showBanner("That text did not contain an FD station line.", true);
+        return;
+      }
+      applyAccumulatedWeather(null, []);
+      return;
+    }
+    if (/\bA\d{4}\b/.test(text)) {
+      const ident = (state.checkpoints[0].name || "KJQF").toUpperCase();
+      applyAccumulatedWeather([{ icaoId: ident.length === 3 ? `K${ident}` : ident, rawOb: text }], []);
+      return;
+    }
+    showBanner("Paste a METAR, an FD wind bulletin, or wind-grid JSON from aviationweather.gov.", true);
+  }
+  function openLibrary() {
+    const name = root.querySelector("#lib-name");
+    if (name && !name.value) name.value = state.meta.name || `${state.checkpoints[0].name || "LOG"}`;
+    paintLibrary();
+    root.querySelector("#dlg-library").showModal();
+  }
+  function paintLibrary() {
+    const list = root.querySelector("#lib-list");
+    if (!list) return;
+    const items = loadLibrary();
+    if (!items.length) {
+      list.innerHTML = `<p class="fine">No saved copies yet.</p>`;
+      return;
+    }
+    list.innerHTML = items.map((item, i) => `<button type="button" data-action="lib-open" data-index="${i}">${esc2(item.name)} \xB7 ${esc2(item.savedAt.slice(0, 16).replace("T", " "))}</button>`).join("");
+    for (const btn of list.querySelectorAll("[data-action='lib-open']")) {
+      btn.addEventListener("click", () => {
+        const item = loadLibrary()[Number(btn.dataset.index)];
+        if (!item) return;
+        root.querySelector("#dlg-library").close();
+        loadLog(hydrate(item.log));
+      });
+    }
+  }
+  function saveLibraryCopy() {
+    const name = (root.querySelector("#lib-name").value || "Navlog").trim();
+    const items = loadLibrary().filter((item) => item.name !== name);
+    items.unshift({ name, savedAt: (/* @__PURE__ */ new Date()).toISOString(), log: snapshot() });
+    localStorage.setItem(LIBRARY_KEY, JSON.stringify(items.slice(0, 20)));
+    state.meta.name = name;
+    paintLibrary();
+    showBanner(`Saved \u201C${name}\u201D on this iPad.`, false);
+  }
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    const dep = state.checkpoints[0].name || "log";
+    const dest = state.checkpoints[state.checkpoints.length - 1].name || "log";
+    a.href = URL.createObjectURL(blob);
+    a.download = `navlog-${dep}-${dest}.json`.replace(/\s+/g, "");
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  function importFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const raw = JSON.parse(String(reader.result));
+        loadLog(hydrate(raw));
+        showBanner("Imported that log onto this iPad.", false);
+      } catch (err) {
+        showBanner("That file is not a navlog this app can read.", true);
+      }
+    };
+    reader.readAsText(file);
+    root.querySelector("#import-file").value = "";
+  }
+  function snapshot() {
+    return {
+      version: 1,
+      meta: { ...state.meta },
+      plan: { ...state.plan, deviationCard: { ...state.plan.deviationCard } },
+      checkpoints: state.checkpoints.map((cp2) => ({ ...cp2 }))
+    };
+  }
+  function hydrate(raw) {
+    if (!raw || !Array.isArray(raw.checkpoints) || raw.checkpoints.length < 2) {
+      throw new Error("not a log");
+    }
+    const seed = blankLog();
+    const card = { ...emptyDeviationCard(), ...raw.plan && raw.plan.deviationCard || {} };
+    return {
+      version: 1,
+      meta: { ...seed.meta, ...raw.meta || {} },
+      plan: { ...seed.plan, ...raw.plan || {}, deviationCard: card },
+      checkpoints: raw.checkpoints.map((cp2, i) => ({
+        ...seed.checkpoints[0],
+        ...cp2,
+        id: cp2.id || `cp-${i}`
+      }))
+    };
+  }
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveCurrent, 250);
+  }
+  function saveCurrent() {
+    try {
+      localStorage.setItem(CURRENT_KEY, JSON.stringify(snapshot()));
+    } catch {
+      showBanner("This iPad would not store the log. Export a JSON copy so you do not lose it.", true);
+    }
+  }
+  function loadCurrent() {
+    try {
+      const raw = localStorage.getItem(CURRENT_KEY);
+      if (!raw) return null;
+      return hydrate(JSON.parse(raw));
+    } catch {
+      return null;
+    }
+  }
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(PROFILE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+  function loadLibrary() {
+    try {
+      const raw = localStorage.getItem(LIBRARY_KEY);
+      const items = raw ? JSON.parse(raw) : [];
+      return Array.isArray(items) ? items : [];
+    } catch {
+      return [];
+    }
+  }
+  function showBanner(message, warn) {
+    const banner = root.querySelector("#banner");
+    if (!banner) return;
+    banner.hidden = false;
+    banner.dataset.custom = "1";
+    banner.dataset.lock = "1";
+    banner.className = warn ? "banner warn" : "banner";
+    banner.textContent = message;
+  }
+  function setText(id, value) {
+    const shown = value == null ? "" : String(value);
+    for (const el of root.querySelectorAll(`[data-out="${id}"]`)) {
+      if (el.classList.contains("pre") || id.endsWith("-fuel") || id === "total-fuel") el.textContent = shown;
+      else el.textContent = shown;
+    }
+  }
+  function gal(n2) {
+    return Number.isFinite(n2) ? `${formatFixed(n2, 1)} gal` : "\u2014";
+  }
+  function numAttr(n2) {
+    return n2 == null || n2 === "" ? "" : esc2(n2);
+  }
+  function parseOrNull(text) {
+    if (text == null || String(text).trim() === "") return null;
+    const n2 = parseFloat(text);
+    return Number.isFinite(n2) ? n2 : null;
+  }
+  function esc2(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  }
+
+  // src/main.js
+  var mount = document.getElementById("app");
+  if (mount) startApp(mount);
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+    });
+  }
+})();
+</script>
+</body>
+</html>
