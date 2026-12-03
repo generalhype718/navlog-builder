@@ -320,14 +320,155 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
 .loglist { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow: auto; }
 .loglist button { text-align: left; }
 
+/* ---- v4: problem messages, calm, variation notes ---- */
+.tb-actions { display: contents; }
+.tb-menu { display: none; }
+.route-status {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e3b2a8;
+  background: #fde8e4;
+  color: #5c1414;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.route-status[hidden] { display: none; }
+.route-status.notes { background: #fff8e8; border-color: #e0c98a; color: #3d3424; }
+.route-status strong { display: block; margin-bottom: 2px; }
+.route-status ul { margin: 2px 0 0; padding-left: 20px; }
+.leg-err { color: var(--warn); font-size: 12px; font-weight: 650; padding: 0 4px 4px; text-transform: none; letter-spacing: 0; }
+.leg-err:empty { display: none; }
+.bad-field, .sheet input.bad-field { border-color: var(--warn) !important; background: #fde8e4 !important; outline: 1px solid var(--warn); }
+.varnote { font-size: 11px; color: var(--brass); font-weight: 650; text-transform: none; letter-spacing: 0; padding: 0 2px 2px; }
+.varnote.none { color: var(--warn); }
+.varnote:empty { display: none; }
+.sheet input.var-inherit::placeholder { color: var(--brass); opacity: 1; font-weight: 700; }
+.calm-btn {
+  min-height: 36px; min-width: 56px; margin-top: 2px; padding: 4px 8px; border-radius: 6px;
+  border: 1px solid var(--rule); background: white; font-weight: 700; font-size: 13px;
+}
+.calm-btn[aria-pressed="true"] { background: var(--band); color: white; }
+.dest-note, .total-note { color: var(--warn); font-size: 11px; font-weight: 650; text-transform: none; letter-spacing: 0; }
+.dest-note:empty, .total-note:empty { display: none; }
+.waits { color: var(--muted); font-size: 11px; }
+.waits:empty { display: none; }
+
+/* ---- v4: one-leg-at-a-time card (phone) ---- */
+.legcard, .phone-toggle { display: none; }
+.lc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lc-head button { min-height: 48px; min-width: 76px; border-radius: 8px; border: 1px solid var(--rule); background: white; font-weight: 750; font-size: 16px; }
+.lc-head button[disabled] { opacity: 0.35; }
+.lc-title { text-align: center; line-height: 1.25; }
+.lc-title strong { display: block; font-size: 17px; }
+.lc-title span { font-size: 14px; color: var(--muted); }
+.lc-dots { display: flex; justify-content: center; gap: 6px; margin: 6px 0; }
+.lc-dots button { width: 14px; height: 14px; min-height: 0; min-width: 0; padding: 0; border-radius: 50%; border: 1px solid var(--rule); background: white; }
+.lc-dots button[aria-current="true"] { background: var(--band); }
+.lc-sec { margin-top: 10px; border: 1px solid var(--line); background: #fbf7ef; border-radius: 8px; padding: 8px; }
+.lc-sec h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.lc-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.lc-fields label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); min-width: 0; }
+.legcard .lc-fields input { border: 1px solid var(--line); background: white; min-height: 44px; font-size: 18px; padding: 6px 8px; }
+.lc-fields .wide { grid-column: 1 / -1; }
+.lc-fields .btnrow { display: flex; align-items: end; gap: 6px; }
+.legcard .calm-btn { min-height: 44px; margin: 0; }
+.lc-results { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.lc-tile { border: 1px solid var(--rule); background: white; border-radius: 6px; padding: 4px 6px; min-height: 52px; position: relative; }
+.lc-tile .k { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.lc-tile .v { font-size: 20px; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--calc); white-space: pre-line; }
+.lc-tile .v.small { font-size: 14px; }
+.lc-tile.key { background: #e5eef6; }
+.lc-tile .i { position: absolute; right: 2px; top: 2px; width: 28px; height: 28px; font-size: 14px; }
+.phone-toggle { gap: 6px; margin: 8px 0 0; }
+.phone-toggle button { flex: 1; min-height: 44px; border-radius: 8px; border: 1px solid var(--rule); background: white; font-weight: 700; }
+.phone-toggle button[aria-pressed="true"] { background: var(--band); color: white; }
+
+/* ---- v4: phone, about 390 px wide ---- */
+@media (max-width: 700px) {
+  :root { --dock: min(280px, 44vh); }
+  body.teach-closed { --dock: 52px; }
+  .toolbar { padding: 8px 10px calc(8px + env(safe-area-inset-top)); gap: 6px; }
+  .brand { min-width: 0; flex: 1 1 auto; margin: 0; }
+  .brand strong { font-size: 17px; }
+  .brand span { display: none; }
+  .tb-menu { display: inline-flex; align-items: center; justify-content: center; }
+  .tb-actions { display: none; width: 100%; grid-template-columns: 1fr 1fr; gap: 6px; }
+  body.menu-open .tb-actions { display: grid; }
+  .tb-actions > button, .tb-actions > .filebtn { width: 100%; justify-content: center; }
+  body:not(.view-grid) .portrait-hint { display: none; }
+  .teach-bar { min-height: 44px; }
+  .sheet { display: flex; flex-direction: column; margin: 8px; padding: 10px; }
+  .sheet-top { order: 0; padding: 2px 0 6px; }
+  .sheet-top h1 { font-size: 20px; letter-spacing: 0.1em; }
+  .sheet-top .rev { display: none; }
+  .stamp { position: static; display: inline-block; transform: none; font-size: 11px; padding: 1px 6px; margin-top: 4px; }
+  .idline { order: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; }
+  .idline > div:nth-child(3) { display: none; }
+  .planbar { order: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; align-items: end; }
+  .planbar .poh-note, .planbar .seg { grid-column: 1 / -1; }
+  .planbar .seg button { flex: 1; }
+  .planbar label { font-size: 10px; }
+  #route-status { order: 3; }
+  .phone-toggle { order: 4; display: flex; }
+  .legcard { order: 5; }
+  body:not(.view-grid) .legcard { display: block; margin-top: 8px; }
+  .swipe { order: 6; display: none; }
+  .table-wrap { order: 7; }
+  body:not(.view-grid) .swipe, body:not(.view-grid) .table-wrap { display: none; }
+  body.view-grid .swipe { display: block; }
+  .addrow { order: 8; }
+  .airports { order: 9; }
+  .sheet-bottom { order: 10; }
+  .sheet-foot { order: 11; }
+  .fields { grid-template-columns: 1fr 1fr; }
+  .cardgrid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---- v4: print. One landscape letter page, every column and the totals ---- */
 @media print {
   @page { size: letter landscape; margin: 0.28in; }
-  body { background: white; padding: 0; }
-  .toolbar, .teach, .portrait-hint, .noprint, dialog, .swipe, .actions, .i, .addrow { display: none !important; }
-  .sheet { margin: 0; box-shadow: none; border: 1px solid black; zoom: 0.62; }
-  .sheet input, .sheet textarea { font-size: 8px; padding: 0; border: 0; }
+  html, body { background: white !important; padding: 0 !important; }
+  .toolbar, .teach, .portrait-hint, .noprint, dialog, .swipe, .actions, .i, .addrow, .legcard, .phone-toggle,
+  .calm-btn, .mini, #banner, .lc-dots { display: none !important; }
+  .sheet { display: block !important; margin: 0; box-shadow: none; border: 1px solid black; padding: 6px 8px 6px; zoom: var(--print-zoom, 0.78); }
+  .sheet-top { padding: 0 0 2px; }
+  .sheet-top h1 { font-size: 18px; }
+  .stamp { font-size: 10px; border-width: 2px; padding: 1px 5px; }
+  .rev { display: none; }
+  .idline, .planbar { margin: 3px 0; gap: 4px 10px; }
+  .planbar .poh-note, .planbar .seg, .planbar > button, #var-all, #alt-all, label:has(#var-all), label:has(#alt-all) { display: none !important; }
+  .airports { gap: 6px; }
+  .airport { padding: 4px; }
+  .airport h2 { margin-bottom: 2px; font-size: 11px; }
+  .fields { grid-template-columns: repeat(4, 1fr); gap: 2px 6px; }
+  .airport textarea { min-height: 0; height: 22px; max-height: 22px; resize: none; }
+  .sheet input, .sheet textarea { font-size: 11px; padding: 0 1px; border: 0; background: transparent; }
+  .sheet input.bad-field { outline: none; background: transparent !important; }
+  .sheet label { font-size: 9px; }
+  .table-wrap { overflow: visible !important; border: 0; width: 100%; }
+  table, table.navtable { min-width: 0 !important; width: 100%; table-layout: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; page-break-inside: avoid; }
   thead th, th.cp, td.cp { position: static; }
-  table { min-width: 0; }
+  thead th { font-size: 10px; padding: 3px 2px; white-space: normal; }
+  thead tr.subhead th { font-size: 8px; }
+  th.cp, td.cp { min-width: 0; width: 120px; }
+  td { padding: 1px; }
+  .cp-name { font-size: 12px; padding: 1px 2px; }
+  .cp-sub, .fine, .cp-kind, .unit, .varnote, .leg-err, .waits { font-size: 9px; padding: 0 2px; }
+  .calc { min-height: 0; font-size: 12px; }
+  .stack { min-width: 0; }
+  .vfr { font-size: 9px; margin: 1px; }
+  .sheet-bottom { margin-top: 4px; gap: 8px; }
+  .totals-note { font-size: 9px; max-width: 360px; }
+  .fuelbox { width: 380px; }
+  .fuelbox h3 { padding: 2px 6px; font-size: 11px; }
+  .fuel-row { padding: 1px 6px; font-size: 11px; }
+  .fuel-row input { background: transparent; border: 0; }
+  .sheet-foot { margin-top: 4px; padding-top: 3px; font-size: 9px; }
+  .route-status { margin: 3px 0; padding: 2px 6px; font-size: 10px; border-radius: 0; }
+  .route-status ul { margin: 0; padding-left: 14px; }
   .banner { margin: 0 0 4px; padding: 2px 4px; font-size: 8px; }
   a { color: black; text-decoration: none; }
 }
@@ -560,7 +701,7 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
     return vlo + (vhi - vlo) * t;
   }
   function legMinutes(distanceNm, gsKt) {
-    if (!Number.isFinite(distanceNm) || !(gsKt > 0)) return null;
+    if (!Number.isFinite(distanceNm) || !(distanceNm > 0) || !(gsKt > 0)) return null;
     return distanceNm / gsKt * 60;
   }
   function fuelFromMinutes(minutes, gph) {
@@ -687,10 +828,25 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
   function solveLog(checkpoints, plan) {
     const legs = [];
     const altimeter = finite(plan.altimeterInHg);
-    const gph = finite(plan.gph);
-    const taxi = finite(plan.taxiClimbGal) ?? 0;
-    const personal = finite(plan.personalReserveGal) ?? 0;
-    const onBoard = finite(plan.fuelOnBoardGal);
+    const gphRaw = finite(plan.gph);
+    const taxiRaw = finite(plan.taxiClimbGal);
+    const personalRaw = finite(plan.personalReserveGal);
+    const onBoardRaw = finite(plan.fuelOnBoardGal);
+    const planIssues = [];
+    const planIssue = (kind, field, path, text, blocks) => planIssues.push({ leg: null, kind, field, path, text, blocks });
+    const gphBad = gphRaw != null && !(gphRaw > 0);
+    if (gphBad) planIssue("invalid", "fuel flow", "plan.gph", `Fuel flow (GPH) must be more than 0. It is ${gphRaw}. Fuel is blank until you fix it.`, "fuel");
+    else if (gphRaw == null) planIssue("missing", "fuel flow", "plan.gph", "Fuel flow (GPH) is missing in the plan bar, so fuel is blank. Type it from the POH.", "fuel");
+    const gph = gphBad ? null : gphRaw;
+    const taxiBad = taxiRaw != null && taxiRaw < 0;
+    const personalBad = personalRaw != null && personalRaw < 0;
+    const onBoardBad = onBoardRaw != null && onBoardRaw < 0;
+    if (taxiBad) planIssue("invalid", "taxi and climb fuel", "plan.taxiClimbGal", `Taxi and climb fuel can't be negative. It is ${taxiRaw}.`, "fuel");
+    if (personalBad) planIssue("invalid", "personal reserve", "plan.personalReserveGal", `Personal reserve can't be negative. It is ${personalRaw}.`, "fuel");
+    if (onBoardBad) planIssue("invalid", "fuel on board", "plan.fuelOnBoardGal", `Fuel on board can't be negative. It is ${onBoardRaw}.`, "fuel");
+    const taxi = taxiBad ? 0 : taxiRaw ?? 0;
+    const personal = personalBad ? 0 : personalRaw ?? 0;
+    const onBoard = onBoardBad ? null : onBoardRaw;
     const depMin = parseClock(plan.departureTime || "");
     const reserveMin = plan.dayNight === "night" ? 45 : 30;
     const card = plan.deviationCard || {};
@@ -699,14 +855,28 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
     let burnedEnroute = 0;
     let cumulativeMin = 0;
     let fuelGap = false;
+    let chainOk = true;
+    let firstBlockedLeg = null;
+    const legIssues = [];
     for (let i = 0; i < checkpoints.length - 1; i++) {
       const from = checkpoints[i];
       const to = checkpoints[i + 1];
+      const legLabel = `Leg ${i + 1} (${from.name || `fix ${i + 1}`} \u2192 ${to.name || "next"})`;
+      const issues = [];
+      const addIssue = (kind, field, path, text, blocks) => issues.push({ leg: i, kind, field, path, text: `${legLabel}: ${text}`, body: text, blocks });
       const geo = greatCircle(num(from.lat), num(from.lon), num(to.lat), num(to.lon));
       const courseManual = finite(from.courseManualDeg);
       const distManual = finite(from.distanceManualNm);
       const tcExact = courseManual != null ? wrap360(courseManual) : geo ? geo.trueCourseDeg : null;
-      const dist = distManual != null ? distManual : geo ? geo.distanceNm : null;
+      if (tcExact == null) addIssue("missing", "true course", `cp.${i}.courseManualDeg`, "true course is missing. Type it, or fill in latitude and longitude for both fixes.", "time");
+      const distRaw = distManual != null ? distManual : geo ? geo.distanceNm : null;
+      let dist = distRaw;
+      if (distRaw == null) {
+        addIssue("missing", "distance", `cp.${i}.distanceManualNm`, "distance is missing. Type the miles, or fill in latitude and longitude for both fixes.", "time");
+      } else if (!(distRaw > 0)) {
+        dist = null;
+        addIssue("invalid", "distance", `cp.${i}.distanceManualNm`, `distance must be more than 0 NM. It is ${Number(distRaw.toFixed(1))}. Fix this leg's distance.`, "time");
+      }
       const tcRounded = tcExact == null ? null : roundHalfAway(tcExact);
       const altitude = finite(from.altitudeFt);
       const terrain = finite(from.terrainFt);
@@ -716,16 +886,58 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
       const cas = finite(from.casKt) != null ? finite(from.casKt) : planCas;
       const tasOverride = finite(from.tasOverrideKt);
       const tasComputed = cas != null && atmo ? tasFromCasKt(cas, pa, oat) : null;
-      const tas = tasOverride != null ? tasOverride : tasComputed;
-      const windFrom = finite(from.windFromDeg);
+      let tas = null;
+      if (tasOverride != null) {
+        if (tasOverride > 0) tas = tasOverride;
+        else addIssue("invalid", "TAS", `cp.${i}.tasOverrideKt`, `TAS must be more than 0 kt. It is ${tasOverride}. Fix or clear it.`, "time");
+      } else if (cas == null) {
+        addIssue("missing", "CAS", "plan.casKt", "true airspeed is missing. Type CAS from the POH (plan bar or this leg), or type this leg's TAS.", "time");
+      } else if (!(cas > 0)) {
+        addIssue("invalid", "CAS", finite(from.casKt) != null ? `cp.${i}.casKt` : "plan.casKt", `CAS must be more than 0 kt. It is ${cas}.`, "time");
+      } else if (altitude == null) {
+        addIssue("missing", "altitude", `cp.${i}.altitudeFt`, "altitude is missing, so TAS can't be worked out. Type it, or type this leg's TAS.", "time");
+      } else if (altimeter == null) {
+        addIssue("missing", "altimeter", "plan.altimeterInHg", "the altimeter setting is missing, so TAS can't be worked out.", "time");
+      } else if (oat == null) {
+        addIssue("missing", "temperature", `cp.${i}.tempC`, "temperature is missing, so TAS can't be worked out. Type it, or type this leg's TAS.", "time");
+      } else if (tasComputed == null) {
+        addIssue("invalid", "altitude or temperature", `cp.${i}.altitudeFt`, "TAS can't be worked out from this altitude and temperature. Check both, or type this leg's TAS.", "time");
+      } else {
+        tas = tasComputed;
+      }
+      const windFromRaw = finite(from.windFromDeg);
       const windKt = finite(from.windKt);
-      const tri = tcExact != null && windFrom != null && windKt != null && tas != null ? windTriangle({ trueCourseDeg: tcExact, windFromDeg: windFrom, windKt, tasKt: tas }) : null;
+      const calm = windKt === 0;
+      const windFrom = calm && windFromRaw == null ? 0 : windFromRaw;
+      if (windKt == null) {
+        addIssue("missing", "wind", `cp.${i}.windKt`, "wind speed is missing. Type it, or tap Calm if there is no wind.", "time");
+      } else if (windKt < 0) {
+        addIssue("invalid", "wind speed", `cp.${i}.windKt`, `wind speed can't be negative. It is ${windKt}.`, "time");
+      } else if (!calm && windFromRaw == null) {
+        addIssue("missing", "wind direction", `cp.${i}.windFromDeg`, "wind direction is missing. Type the true direction it blows from, or tap Calm if there is no wind.", "time");
+      }
+      const windOk = windKt != null && windKt >= 0 && windFrom != null;
+      const tri = tcExact != null && windOk && tas != null ? windTriangle({ trueCourseDeg: tcExact, windFromDeg: windFrom, windKt, tasKt: tas }) : null;
+      if (tri && tri.impossible) {
+        addIssue("invalid", "wind", `cp.${i}.windKt`, tri.reason === "crosswind" ? `the ${windKt} kt crosswind is too strong for ${Number(tas.toFixed(0))} kt TAS. No heading holds this course.` : `the ${windKt} kt headwind leaves no groundspeed at ${Number(tas.toFixed(0))} kt TAS.`, "time");
+      }
       const wcaExact = tri && !tri.impossible ? tri.wcaDeg : null;
       const wcaRounded = wcaExact == null ? null : roundHalfAway(wcaExact);
       const thExact = tri && !tri.impossible ? tri.trueHeadingDeg : null;
       const thRounded = tcRounded != null && wcaRounded != null ? wrap360(tcRounded + wcaRounded) : null;
       const gs = tri && !tri.impossible ? tri.gsKt : null;
-      const variation = finite(from.variationWestDeg) != null ? finite(from.variationWestDeg) : planVar;
+      const ownVar = finite(from.variationWestDeg);
+      let variation = null;
+      let varSource = "none";
+      if (ownVar != null) {
+        variation = ownVar;
+        varSource = "leg";
+      } else if (planVar != null) {
+        variation = planVar;
+        varSource = "plan";
+      }
+      const varNote = varSource === "leg" ? "" : varSource === "plan" ? `using ${formatWest(variation)} from the plan setting` : "no variation anywhere, so MH and CH are blank. Type one, like 8W.";
+      if (varSource === "none") addIssue("missing", "variation", `cp.${i}.variationWestDeg`, "no magnetic variation is set, so MH and CH are blank. Type one, like 8W.", "heading");
       const varRounded = variation == null ? null : roundHalfAway(variation);
       const mcExact = tcExact != null && variation != null ? magneticCourseDeg(tcExact, variation) : null;
       const mhExact = thExact != null && variation != null ? applyWestCorrection(thExact, variation) : null;
@@ -741,16 +953,23 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
       const ete = dist != null && gs != null ? legMinutes(dist, gs) : null;
       const enrouteGal = ete != null && gph != null ? fuelFromMinutes(ete, gph) : null;
       const taxiThis = i === 0 ? taxi : 0;
+      if (ete == null && chainOk) {
+        chainOk = false;
+        firstBlockedLeg = i;
+      }
       let cumulativeBurn = null;
       if (enrouteGal == null) fuelGap = true;
       if (!fuelGap && enrouteGal != null) {
         burnedEnroute += enrouteGal;
         cumulativeBurn = burnedEnroute + taxi;
       }
-      const fuelRem = onBoard != null && cumulativeBurn != null ? onBoard - cumulativeBurn : null;
-      const legFuel = enrouteGal == null ? null : enrouteGal + taxiThis;
-      if (ete != null) cumulativeMin += ete;
-      const etaMin = depMin != null && ete != null ? depMin + cumulativeMin : null;
+      const fuelRem = onBoard != null && cumulativeBurn != null && !taxiBad ? onBoard - cumulativeBurn : null;
+      const legFuel = enrouteGal == null || taxiBad ? null : enrouteGal + taxiThis;
+      if (chainOk) cumulativeMin += ete;
+      const etaMin = depMin != null && chainOk ? depMin + cumulativeMin : null;
+      const cumulativeMinOut = chainOk ? cumulativeMin : null;
+      const waitsOnLeg = !chainOk && firstBlockedLeg != null && firstBlockedLeg !== i ? firstBlockedLeg : null;
+      legIssues.push(...issues);
       const ate = clockDeltaMinutes(from.timeOff || "", from.ata || "");
       const gsFromAte = ate > 0 && dist != null ? dist / (ate / 60) : null;
       const gsActualEntered = finite(from.gsActualKt);
@@ -774,10 +993,11 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
         tasOverride,
         tasComputed,
         tas,
-        tasSource: tasOverride != null ? "entered" : tasComputed != null ? "computed" : null,
+        tasSource: tas == null ? null : tasOverride != null ? "entered" : "computed",
         atmo,
         windFrom,
         windKt,
+        calm,
         windSample: !!from.windSample,
         tri,
         wcaExact,
@@ -786,6 +1006,8 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
         thExact,
         thRounded,
         variation,
+        varSource,
+        varNote,
         varRounded,
         varLabel: variation == null ? null : formatWest(variation),
         mcExact,
@@ -804,7 +1026,9 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
         taxiGal: taxiThis,
         legFuelGal: legFuel,
         fuelRemGal: fuelRem,
-        cumulativeMin: ete == null ? null : cumulativeMin,
+        cumulativeMin: cumulativeMinOut,
+        waitsOnLeg,
+        issues,
         ateMin: ate,
         gsActual,
         gsActualComputed: gsActualEntered == null && gsFromAte != null,
@@ -826,16 +1050,25 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
       }
     }
     const farGal = gph != null ? reserveMin / 60 * gph : null;
-    const required = enrouteTotal != null && farGal != null ? taxi + enrouteTotal + farGal + personal : null;
+    const required = enrouteTotal != null && farGal != null && !taxiBad && !personalBad ? taxi + enrouteTotal + farGal + personal : null;
     const extra = onBoard != null && required != null ? onBoard - required : null;
+    const problems = [...legIssues, ...planIssues];
+    const blocking = problems.filter((p) => p.blocks === "time");
+    const routeComplete = legs.length > 0 && timeKnown;
     return {
       legs,
+      problems,
+      route: {
+        complete: routeComplete,
+        firstBlockedLeg,
+        blockedText: blocking.length ? blocking[0].text : null
+      },
       totals: {
         distanceNm: distTotal,
         eteMin: eteTotal,
         etaClock: depMin != null && eteTotal != null ? formatClock(depMin + eteTotal) : null,
         enrouteGal: enrouteTotal,
-        legFuelGal: enrouteTotal == null ? null : enrouteTotal + taxi
+        legFuelGal: enrouteTotal == null || taxiBad ? null : enrouteTotal + taxi
       },
       fuel: {
         taxiGal: taxi,
@@ -932,6 +1165,16 @@ Written on the sheet as ${leg.tcRounded}\xB0`
     };
   }
   function explainWind(leg) {
+    if (leg.calm) {
+      return {
+        title: "Wind, calm",
+        paragraphs: [
+          "You marked this leg calm, so the wind is zero. With no wind there is nothing to correct for: true heading equals true course and groundspeed equals true airspeed.",
+          "No wind direction is needed when the speed is zero."
+        ],
+        formula: "Wind 0 kt (calm)\nWCA = 0\nGS = TAS"
+      };
+    }
     if (leg.windFrom == null || leg.windKt == null) {
       return miss("Wind", [
         "Type the wind as direction / speed. Direction is where the wind is coming FROM, in true degrees.",
@@ -1107,8 +1350,9 @@ TH = ${leg.thRounded}\xB0 true`
       "West is best: you add west variation. East is least: you subtract east variation. The same sign turns true course into magnetic course, which is what the VFR altitude rule uses. The rule does not use heading."
     ];
     if (leg.variation == null) {
-      paragraphs.push("Type the variation for this leg, like 8W or 7E.");
+      paragraphs.push("Type the variation for this leg, like 8W or 7E. Until a variation is set anywhere, magnetic heading and compass heading stay blank on purpose.");
     } else {
+      if (leg.varSource === "plan") paragraphs.push(`This leg's variation box is empty, so the log is using ${formatDegWest(leg.variation)} from the plan setting (the "Var for every leg" box at the top). You can see it in orange in the box. Type a number here to change it.`);
       const kind = leg.variation > 0 ? "west, so it is added" : leg.variation < 0 ? "east, so it is subtracted" : "zero";
       paragraphs.push(
         `This leg uses ${formatDegWest(leg.variation)}, which is ${kind}.`,
@@ -1837,7 +2081,8 @@ ETA = ${leg.etaClock}` : ""}`
   var saveTimer = 0;
   function startApp(mount2) {
     root = mount2;
-    ui = { selected: 0, topic: "course", teachOpen: true, grids: /* @__PURE__ */ new Map(), fdStations: [] };
+    const isPhone = !!(window.matchMedia && window.matchMedia("(max-width: 700px)").matches);
+    ui = { selected: 0, topic: "course", teachOpen: !isPhone, grids: /* @__PURE__ */ new Map(), fdStations: [], phoneView: "card", menuOpen: false, cardKey: null };
     state = loadCurrent() || practiceLog();
     recompute();
     root.innerHTML = shellHtml();
@@ -1847,6 +2092,8 @@ ETA = ${leg.etaClock}` : ""}`
     root.addEventListener("focusout", onBlur);
     root.addEventListener("click", onClick);
     root.addEventListener("change", onChange);
+    window.__navlog = { solveLog, runSelfTests };
+    if (/selftest/.test(location.hash)) runSelfTests();
   }
   function recompute() {
     model = solveLog(state.checkpoints, state.plan);
@@ -1860,6 +2107,8 @@ ETA = ${leg.etaClock}` : ""}`
     return `
   <header class="toolbar">
     <div class="brand"><strong>Navlog Builder</strong><span>${esc2(AIRCRAFT_TYPE)} \xB7 KJQF</span></div>
+    <button type="button" class="tb-menu" data-action="menu" aria-expanded="false" aria-controls="tb-actions">Menu</button>
+    <div class="tb-actions" id="tb-actions">
     <button type="button" class="primary" data-action="practice">Practice trip</button>
     <button type="button" data-action="blank">Blank log</button>
     <button type="button" data-action="print">Print / Save as PDF</button>
@@ -1870,11 +2119,13 @@ ETA = ${leg.etaClock}` : ""}`
     <button type="button" data-action="library">Open log</button>
     <button type="button" data-action="export">Export</button>
     <button type="button" class="filebtn" data-action="import">Import</button>
+    <button type="button" data-action="selftest">Self-test</button>
     <input id="import-file" type="file" accept="application/json,.json" hidden>
+    </div>
   </header>
   <p class="portrait-hint">Turn the iPad sideways. The sheet is laid out like the paper log, which is landscape. You can still scroll sideways in portrait.</p>
   <div id="banner" class="banner" hidden></div>
-  <div id="sheet"></div>
+  <div id="sheet" class="sheet"></div>
   <aside id="teach" class="teach">
     <div class="teach-bar">
       <strong id="teach-kicker">How this number was made</strong>
@@ -1897,6 +2148,7 @@ ETA = ${leg.etaClock}` : ""}`
   ${cardDialog()}
   ${weatherDialog()}
   ${libraryDialog()}
+  <dialog id="dlg-selftest"><header><h3>Self-test</h3><button type="button" data-action="close">Close</button></header><div class="body"><div id="selftest-out" class="fine">Not run yet.</div></div></dialog>
   `;
   }
   function profileDialog() {
@@ -2005,6 +2257,12 @@ ETA = ${leg.etaClock}` : ""}`
       </div>
       <p class="poh-note">VERIFY against your PA-28-181 Archer III G1000 POH. CAS and GPH are not filled in for you.</p>
     </div>
+    <div id="route-status" class="route-status" role="status" aria-live="polite" hidden></div>
+    <div class="phone-toggle" role="group" aria-label="Phone view">
+      <button type="button" data-action="view-card" aria-pressed="true">One leg at a time</button>
+      <button type="button" data-action="view-grid" aria-pressed="false">Full grid</button>
+    </div>
+    <section id="legcard" class="legcard" aria-label="One leg at a time"></section>
     <p class="swipe">Swipe sideways for wind, heading, time, and fuel. Each row is the leg leaving that checkpoint. Tap a row, then tap i on a number.</p>
     <div class="table-wrap">
       <table class="navtable">
@@ -2034,6 +2292,9 @@ ETA = ${leg.etaClock}` : ""}`
     <p class="sheet-foot">PRACTICE / TRAINING AID \u2014 verify all data with current charts, POH, and official weather</p>
   `;
     fillCardInputs();
+    renderLegCard();
+    const nLegs = state.checkpoints.length - 1;
+    document.documentElement.style.setProperty("--print-zoom", String(nLegs <= 3 ? 0.78 : Math.max(0.46, 0.78 - 0.06 * (nLegs - 3))));
   }
   function airportBlock(title, cp2, index) {
     const end = index === state.checkpoints.length - 1;
@@ -2067,6 +2328,7 @@ ETA = ${leg.etaClock}` : ""}`
     <td class="cp">
       ${nameBlock}
       <input data-path="cp.${i}.remark" data-kind="text" value="${esc2(cp2.remark || "")}" placeholder="Note" aria-label="Checkpoint note">
+      <div class="leg-err" data-out="leg-${i}-err"></div>
       <div class="actions noprint">
         ${canUp ? `<button type="button" class="mini" data-action="up" data-leg="${i}" aria-label="Move up">\u2191</button>` : ""}
         ${canDown ? `<button type="button" class="mini" data-action="down" data-leg="${i}" aria-label="Move down">\u2193</button>` : ""}
@@ -2091,6 +2353,8 @@ ETA = ${leg.etaClock}` : ""}`
       <input data-path="cp.${i}.windFromDeg" data-kind="number" inputmode="decimal" value="${numAttr(cp2.windFromDeg)}" placeholder="dir" aria-label="Wind direction true">
       <span class="unit">\xB0 true</span>
       <input data-path="cp.${i}.windKt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.windKt)}" placeholder="kt" aria-label="Wind speed knots">
+      <button type="button" class="calm-btn noprint" data-action="calm" data-leg="${i}" aria-pressed="${cp2.windKt === 0}">Calm</button>
+      <div class="fine" data-out="leg-${i}-calmnote"></div>
       ${info("wind", i, "Explain the wind")}
     </td>
     <td class="${cp2.tempSample ? "is-sample" : ""}" data-tempcell="${i}">
@@ -2105,8 +2369,9 @@ ETA = ${leg.etaClock}` : ""}`
     <td><div class="calc" data-topic="course" data-leg="${i}"><span class="num" data-out="leg-${i}-tc">\u2014</span>${info("course", i, "Explain true course")}</div></td>
     <td><div class="calc" data-topic="wca" data-leg="${i}"><span class="num" data-out="leg-${i}-wca">\u2014</span>${info("wca", i, "Explain wind correction")}</div></td>
     <td><div class="calc" data-topic="th" data-leg="${i}"><span class="num" data-out="leg-${i}-th">\u2014</span>${info("th", i, "Explain true heading")}</div></td>
-    <td>
-      <input data-path="cp.${i}.variationWestDeg" data-kind="variation" value="${esc2(varVal)}" placeholder="8W" aria-label="Magnetic variation">
+    <td style="min-width:92px">
+      <input data-path="cp.${i}.variationWestDeg" data-kind="variation" value="${esc2(varVal)}" placeholder="var" aria-label="Magnetic variation">
+      <div class="varnote" data-out="leg-${i}-varnote"></div>
       ${info("var", i, "Explain variation")}
     </td>
     <td><div class="calc" data-topic="mh" data-leg="${i}"><span class="num" data-out="leg-${i}-mh">\u2014</span>${info("mh", i, "Explain magnetic heading")}</div></td>
@@ -2128,6 +2393,7 @@ ETA = ${leg.etaClock}` : ""}`
       <div class="fine">ETE <span class="num" data-out="leg-${i}-ete">\u2014</span></div>
       <div class="fine">ATE <span class="num" data-out="leg-${i}-ate">\u2014</span></div>
       <div class="fine">ETA <span class="num" data-out="leg-${i}-eta">\u2014</span></div>
+      <div class="waits" data-out="leg-${i}-waits"></div>
       <label class="sub">ATA<input data-path="cp.${i}.ata" data-kind="text" type="time" value="${esc2(cp2.ata || "")}" aria-label="Actual time of arrival at the next checkpoint"></label>
       ${info("time", i, "Explain time")}
     </td>
@@ -2147,7 +2413,7 @@ ETA = ${leg.etaClock}` : ""}`
     <td colspan="13"></td>
     <td><div class="fine">Rem</div><div class="num">0</div></td>
     <td></td>
-    <td><div class="fine">ETA</div><div class="num" data-out="dest-eta">\u2014</div></td>
+    <td><div class="fine">ETA</div><div class="num" data-out="dest-eta">\u2014</div><div class="dest-note" data-out="dest-note"></div></td>
     <td><div class="fine">Fuel left</div><div class="num" data-out="dest-fuel">\u2014</div></td>
   </tr>`;
   }
@@ -2157,7 +2423,7 @@ ETA = ${leg.etaClock}` : ""}`
     <td colspan="13"></td>
     <td><strong class="num" data-out="total-dist">\u2014</strong></td>
     <td></td>
-    <td><strong class="num" data-out="total-time">\u2014</strong><div class="fine" data-out="total-eta"></div></td>
+    <td><strong class="num" data-out="total-time">\u2014</strong><div class="fine" data-out="total-eta"></div><div class="total-note" data-out="total-note"></div></td>
     <td><strong class="num pre" data-out="total-fuel">\u2014</strong></td>
   </tr>`;
   }
@@ -2178,6 +2444,8 @@ ETA = ${leg.etaClock}` : ""}`
     return `<button type="button" class="i noprint" data-topic="${topic}" data-leg="${leg}" aria-label="${esc2(label)}">i</button>`;
   }
   function updateOutputs() {
+    ui.selected = clampLeg(ui.selected);
+    if (ui.cardKey !== `${ui.selected}|${state.checkpoints.length}`) renderLegCard();
     const dep = state.checkpoints[0];
     const dest = state.checkpoints[state.checkpoints.length - 1];
     setText("route", `${dep.name || "____"} \u2192 ${dest.name || "____"}`);
@@ -2202,8 +2470,21 @@ ETA = ${leg.etaClock}` : ""}`
       setText(`leg-${i}-gsnote`, leg.gsActualComputed ? `from clock ${formatFixed(leg.gsActual, 0)}` : "");
       const casNote = leg.tasSource === "entered" ? "Using the TAS you typed." : leg.cas == null ? "Type CAS from the POH, or type TAS." : state.checkpoints[i].casKt == null ? `Using plan CAS ${formatFixed(leg.cas, 0)}.` : "Using this leg's CAS.";
       setText(`leg-${i}-casnote`, casNote);
-      const vfrEl = root.querySelector(`[data-out="leg-${i}-vfr"]`);
-      if (vfrEl) vfrEl.innerHTML = vfrBadge(leg.vfr);
+      for (const vfrEl of root.querySelectorAll(`[data-out="leg-${i}-vfr"]`)) vfrEl.innerHTML = vfrBadge(leg.vfr);
+      const blockers = leg.issues.filter((x) => x.blocks === "time");
+      setText(`leg-${i}-err`, blockers.map((x) => x.body.charAt(0).toUpperCase() + x.body.slice(1)).join(" "));
+      for (const errEl of root.querySelectorAll(`[data-out="leg-${i}-err"]`)) errEl.style.color = blockers.some((x) => x.kind === "invalid") ? "" : "var(--brass)";
+      setText(`leg-${i}-waits`, leg.waitsOnLeg != null && leg.eteMin != null ? `ETA waits on leg ${leg.waitsOnLeg + 1}` : "");
+      setText(`leg-${i}-calmnote`, leg.calm ? "Calm: no wind" : "");
+      setText(`leg-${i}-varnote`, leg.varNote);
+      setText(`leg-${i}-varlbl`, leg.varLabel || "\u2014");
+      for (const el of root.querySelectorAll(`[data-out="leg-${i}-varnote"]`)) el.classList.toggle("none", leg.varSource === "none");
+      for (const el of root.querySelectorAll(`[data-path="cp.${i}.variationWestDeg"]`)) {
+        const inherited = leg.variation != null && leg.varSource !== "leg";
+        el.placeholder = inherited ? formatWest(leg.variation) : "var";
+        el.classList.toggle("var-inherit", inherited);
+      }
+      for (const el of root.querySelectorAll(`[data-action="calm"][data-leg="${i}"]`)) el.setAttribute("aria-pressed", String(leg.calm));
       const windCell = root.querySelector(`[data-windcell="${i}"]`);
       if (windCell) windCell.classList.toggle("is-sample", !!state.checkpoints[i].windSample);
       const tempCell = root.querySelector(`[data-tempcell="${i}"]`);
@@ -2213,18 +2494,23 @@ ETA = ${leg.etaClock}` : ""}`
         row.classList.toggle("is-selected", i === ui.selected);
         row.classList.toggle("is-bad", !!(leg.vfr && (leg.vfr.reason === "wrong-altitude" || leg.vfr.reason === "below-surface")));
       }
-      const course = root.querySelector(`[data-auto="course"][data-index="${i}"]`);
-      if (course && document.activeElement !== course && state.checkpoints[i].courseManualDeg == null && leg.tcRounded != null) {
-        course.value = String(leg.tcRounded);
+      for (const course of root.querySelectorAll(`[data-auto="course"][data-index="${i}"]`)) {
+        if (document.activeElement !== course && state.checkpoints[i].courseManualDeg == null && leg.tcRounded != null) course.value = String(leg.tcRounded);
+        course.classList.toggle("is-manual", state.checkpoints[i].courseManualDeg != null);
       }
-      const dist = root.querySelector(`[data-auto="dist"][data-index="${i}"]`);
-      if (dist && document.activeElement !== dist && state.checkpoints[i].distanceManualNm == null && leg.distanceNm != null) {
-        dist.value = formatFixed(leg.distanceNm, 1);
+      for (const dist of root.querySelectorAll(`[data-auto="dist"][data-index="${i}"]`)) {
+        if (document.activeElement !== dist && state.checkpoints[i].distanceManualNm == null && leg.distanceNm != null) dist.value = formatFixed(leg.distanceNm, 1);
+        dist.classList.toggle("is-manual", state.checkpoints[i].distanceManualNm != null);
       }
-      course && course.classList.toggle("is-manual", state.checkpoints[i].courseManualDeg != null);
-      dist && dist.classList.toggle("is-manual", state.checkpoints[i].distanceManualNm != null);
     });
     const last = model.legs[model.legs.length - 1];
+    const blockedNote = model.route.complete ? "" : model.route.blockedText ? `Blank. ${model.route.blockedText}` : "";
+    const noDepart = model.route.complete && !state.plan.departureTime ? "Type a depart time for ETAs." : "";
+    setText("dest-note", blockedNote || noDepart);
+    setText("total-note", model.route.complete ? "" : `Totals are blank until leg ${model.route.firstBlockedLeg + 1} is fixed.`);
+    renderRouteStatus();
+    markBadFields();
+    applyView();
     setText("dest-eta", last && last.etaClock ? last.etaClock : "\u2014");
     setText("dest-fuel", last && last.fuelRemGal != null ? `${formatFixed(last.fuelRemGal, 1)} gal` : "\u2014");
     setText("total-dist", model.totals.distanceNm == null ? "\u2014" : `${formatFixed(model.totals.distanceNm, 1)} nm`);
@@ -2261,6 +2547,110 @@ ETA = ${leg.etaClock}` : ""}`
     updateTeach();
     const saveEl = root.querySelector("#save-state");
     if (saveEl) saveEl.textContent = "";
+  }
+  function groupProblems(problems) {
+    const groups = new Map();
+    for (const p of problems) {
+      const key = p.leg == null ? `plan:${p.text}` : `${p.kind}|${p.path ? p.path.replace(/^cp\.\d+\./, "cp.*.") : ""}|${p.body}`;
+      if (!groups.has(key)) groups.set(key, { p, legs: [] });
+      if (p.leg != null) groups.get(key).legs.push(p.leg);
+    }
+    return [...groups.values()].map(({ p, legs }) => p.leg == null || legs.length === 1 ? p.text : `Legs ${legs.map((n2) => n2 + 1).join(", ")}: ${p.body}`);
+  }
+  function renderRouteStatus() {
+    const el = root.querySelector("#route-status");
+    if (!el) return;
+    const probs = model.problems;
+    if (!probs.length) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    const timeBlocked = probs.some((p) => p.blocks === "time");
+    const fuelBlocked = probs.some((p) => p.blocks === "fuel");
+    const head = timeBlocked ? "This route is not complete. Time, ETAs and totals stay blank until it is fixed:" : fuelBlocked ? "Fuel stays blank until this is fixed:" : "Heads up:";
+    el.hidden = false;
+    el.classList.toggle("notes", !probs.some((p) => p.kind === "invalid"));
+    el.innerHTML = `<strong>${esc2(head)}</strong><ul>${groupProblems(probs).map((t) => `<li>${esc2(t)}</li>`).join("")}</ul>`;
+  }
+  function markBadFields() {
+    for (const el of root.querySelectorAll(".bad-field")) el.classList.remove("bad-field");
+    for (const p of model.problems) {
+      if (!p.path || p.blocks === "fuel" && p.kind === "missing" || p.blocks === "heading") continue;
+      for (const el of root.querySelectorAll(`[data-path="${p.path}"]`)) el.classList.add("bad-field");
+    }
+  }
+  function applyView() {
+    document.body.classList.toggle("view-grid", ui.phoneView === "grid");
+    document.body.classList.toggle("menu-open", !!ui.menuOpen);
+    for (const b of root.querySelectorAll(".phone-toggle button")) b.setAttribute("aria-pressed", String(b.dataset.action === `view-${ui.phoneView}`));
+    const menuBtn = root.querySelector(".tb-menu");
+    if (menuBtn) menuBtn.setAttribute("aria-expanded", String(!!ui.menuOpen));
+  }
+  function legCardHtml(i) {
+    const nLegs = state.checkpoints.length - 1;
+    const cp2 = state.checkpoints[i];
+    const to = state.checkpoints[i + 1];
+    const leg = model.legs[i];
+    if (!cp2 || !leg) return "";
+    const courseVal = cp2.courseManualDeg != null ? cp2.courseManualDeg : leg.tcRounded != null ? leg.tcRounded : "";
+    const distVal = cp2.distanceManualNm != null ? cp2.distanceManualNm : leg.distanceNm != null ? Number(leg.distanceNm.toFixed(1)) : "";
+    const varVal = cp2.variationWestDeg == null ? "" : formatWest(cp2.variationWestDeg) || "";
+    const tile = (key, label, topic, extra = "", cls = "") => `<div class="lc-tile ${cls}" data-topic="${topic}" data-leg="${i}"><div class="k">${label}</div><div class="v ${extra}" data-out="leg-${i}-${key}">\u2014</div>${info(topic, i, `Explain ${label}`)}</div>`;
+    const dots = Array.from({ length: nLegs }, (_, j) => `<button type="button" data-action="card-goto" data-leg="${j}" aria-label="Go to leg ${j + 1}" ${j === i ? 'aria-current="true"' : ""}></button>`).join("");
+    return `
+    <div class="lc-head">
+      <button type="button" data-action="card-prev" ${i === 0 ? "disabled" : ""} aria-label="Previous leg">\u2039 Prev</button>
+      <div class="lc-title"><strong>Leg ${i + 1} of ${nLegs}</strong><span>${esc2(cp2.name || "fix")} \u2192 ${esc2(to.name || "next")}</span></div>
+      <button type="button" data-action="card-next" ${i === nLegs - 1 ? "disabled" : ""} aria-label="Next leg">Next \u203A</button>
+    </div>
+    <div class="lc-dots">${dots}</div>
+    <div class="leg-err" data-out="leg-${i}-err" style="font-size:14px;padding:4px 0"></div>
+    <div class="lc-sec">
+      <h4>Course and distance</h4>
+      <div class="lc-fields">
+        <label>True course \xB0<input data-path="cp.${i}.courseManualDeg" data-kind="number" data-auto="course" data-index="${i}" inputmode="decimal" value="${esc2(courseVal)}" aria-label="True course"></label>
+        <label>Distance NM<input data-path="cp.${i}.distanceManualNm" data-kind="number" data-auto="dist" data-index="${i}" inputmode="decimal" value="${esc2(distVal)}" aria-label="Leg distance nautical miles"></label>
+        <label>Altitude ft MSL<input data-path="cp.${i}.altitudeFt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.altitudeFt)}" aria-label="Cruise altitude"></label>
+        <label>Temp \xB0C<input data-path="cp.${i}.tempC" data-kind="number" inputmode="decimal" value="${numAttr(cp2.tempC)}" aria-label="Outside air temperature Celsius"></label>
+        <div class="btnrow wide"><button type="button" class="mini" data-action="auto-course" data-leg="${i}">Auto course</button><button type="button" class="mini" data-action="auto-dist" data-leg="${i}">Auto distance</button><span data-out="leg-${i}-vfr"></span></div>
+      </div>
+    </div>
+    <div class="lc-sec">
+      <h4>Wind (true)</h4>
+      <div class="lc-fields">
+        <label>From \xB0<input data-path="cp.${i}.windFromDeg" data-kind="number" inputmode="decimal" value="${numAttr(cp2.windFromDeg)}" placeholder="dir" aria-label="Wind direction true"></label>
+        <label>Speed kt<input data-path="cp.${i}.windKt" data-kind="number" inputmode="decimal" value="${numAttr(cp2.windKt)}" placeholder="kt" aria-label="Wind speed knots"></label>
+        <div class="btnrow wide"><button type="button" class="calm-btn" data-action="calm" data-leg="${i}" aria-pressed="${cp2.windKt === 0}">Calm</button><span class="fine" data-out="leg-${i}-calmnote"></span></div>
+      </div>
+    </div>
+    <div class="lc-sec">
+      <h4>Airspeed and variation</h4>
+      <div class="lc-fields">
+        <label>CAS kt (this leg)<input data-path="cp.${i}.casKt" data-kind="number" inputmode="decimal" placeholder="plan" value="${numAttr(cp2.casKt)}" aria-label="CAS for this leg only"></label>
+        <label>or TAS kt<input data-path="cp.${i}.tasOverrideKt" data-kind="number" inputmode="decimal" placeholder="POH" value="${numAttr(cp2.tasOverrideKt)}" aria-label="Entered true airspeed"></label>
+        <label class="wide">Variation (W is +, E is \u2212)<input data-path="cp.${i}.variationWestDeg" data-kind="variation" value="${esc2(varVal)}" placeholder="var" aria-label="Magnetic variation"></label>
+        <div class="varnote wide" data-out="leg-${i}-varnote" style="font-size:13px"></div>
+      </div>
+    </div>
+    <div class="lc-sec">
+      <h4>Answers for this leg</h4>
+      <div class="lc-results">
+        ${tile("tc", "TC", "course")}${tile("wca", "WCA", "wca")}${tile("th", "TH", "th", "", "key")}
+        ${tile("varlbl", "Var", "var")}${tile("mh", "MH", "mh", "", "key")}${tile("ch", "CH", "ch", "", "key")}
+        ${tile("tas", "TAS kt", "tas")}${tile("gs", "GS kt", "gs")}${tile("ete", "ETE min", "time")}
+        ${tile("eta", "ETA", "time")}${tile("dev", "Dev", "dev")}${tile("rem", "Dist left", "dist")}
+        <div class="lc-tile" data-topic="fuel" data-leg="${i}" style="grid-column:1 / -1"><div class="k">Fuel</div><div class="v small" data-out="leg-${i}-fuel">\u2014</div>${info("fuel", i, "Explain fuel")}</div>
+      </div>
+      <div class="waits" data-out="leg-${i}-waits" style="font-size:13px;margin-top:4px"></div>
+    </div>`;
+  }
+  function renderLegCard() {
+    const host = root.querySelector("#legcard");
+    if (!host) return;
+    ui.selected = clampLeg(ui.selected);
+    host.innerHTML = legCardHtml(ui.selected);
+    ui.cardKey = `${ui.selected}|${state.checkpoints.length}`;
   }
   function updateTeach() {
     const leg = model.legs[ui.selected] || null;
@@ -2310,6 +2700,9 @@ ETA = ${leg.etaClock}` : ""}`
     const read = readInput(el);
     if (read.skip) return;
     assign(el.dataset.path, read.value);
+    for (const other of root.querySelectorAll(`[data-path="${el.dataset.path}"]`)) {
+      if (other !== el && other.tagName === "INPUT") other.value = el.value;
+    }
     refresh();
   }
   function onBlur(e) {
@@ -2346,6 +2739,44 @@ ETA = ${leg.etaClock}` : ""}`
   function doAction(el) {
     const action = el.dataset.action;
     const leg = el.dataset.leg != null ? Number(el.dataset.leg) : null;
+    if (action === "menu") {
+      ui.menuOpen = !ui.menuOpen;
+      applyView();
+      return;
+    }
+    if (ui.menuOpen) {
+      ui.menuOpen = false;
+      applyView();
+    }
+    if (action === "view-card" || action === "view-grid") {
+      ui.phoneView = action === "view-grid" ? "grid" : "card";
+      applyView();
+      return;
+    }
+    if (action === "card-prev" || action === "card-next" || action === "card-goto") {
+      const next = action === "card-goto" ? leg : ui.selected + (action === "card-next" ? 1 : -1);
+      ui.selected = clampLeg(next);
+      updateOutputs();
+      return;
+    }
+    if (action === "calm" && leg != null) {
+      const c = state.checkpoints[leg];
+      if (c.windKt === 0) {
+        c.windKt = null;
+      } else {
+        c.windKt = 0;
+        c.windFromDeg = null;
+      }
+      c.windSample = false;
+      state.meta.sampleWeather = state.checkpoints.some((x) => x.windSample);
+      renderSheet();
+      refresh();
+      return;
+    }
+    if (action === "selftest") {
+      runSelfTests();
+      return;
+    }
     if (action === "teach-toggle") {
       ui.teachOpen = !ui.teachOpen;
       updateOutputs();
@@ -2399,7 +2830,16 @@ ETA = ${leg.etaClock}` : ""}`
       return;
     }
     if (action === "apply-var") {
-      const n2 = parseVariation(root.querySelector("#var-all").value || "");
+      const rawVar = (root.querySelector("#var-all").value || "").trim();
+      if (rawVar === "") {
+        state.plan.variationWestDeg = null;
+        for (let i = 0; i < state.checkpoints.length - 1; i++) state.checkpoints[i].variationWestDeg = null;
+        renderSheet();
+        refresh();
+        showBanner("Variation cleared for every leg. MH and CH stay blank until you type one.", false);
+        return;
+      }
+      const n2 = parseVariation(rawVar);
       if (n2 == null) return;
       state.plan.variationWestDeg = n2;
       for (let i = 0; i < state.checkpoints.length - 1; i++) state.checkpoints[i].variationWestDeg = n2;
@@ -2922,6 +3362,153 @@ ETA = ${leg.etaClock}` : ""}`
     if (text == null || String(text).trim() === "") return null;
     const n2 = parseFloat(text);
     return Number.isFinite(n2) ? n2 : null;
+  }
+  function selfTestFixture() {
+    const mk = (name, extra = {}) => ({
+      ...cp({ id: name, name, kind: "airport", variationWestDeg: 13, altitudeFt: 4500, terrainFt: 300, tempC: 5 }),
+      ...extra
+    });
+    const leg = (course, dist) => ({ courseManualDeg: course, distanceManualNm: dist, windFromDeg: 290, windKt: 18, tasOverrideKt: 113 });
+    return {
+      plan: { ...basePlan(), variationWestDeg: 13, gph: 10, taxiClimbGal: 3.7, departureTime: "09:00", fuelOnBoardGal: 48 },
+      checkpoints: [mk("KISP", leg(342, 62)), mk("KPOU", leg(82, 71)), mk("KHFD", leg(222, 59)), mk("KISP")]
+    };
+  }
+  function runSelfTests() {
+    const results = [];
+    const check = (group, name, ok, detail) => results.push({ group, name, ok: !!ok, detail: detail || "" });
+    const near = (a, b, tol) => Number.isFinite(a) && Math.abs(a - b) <= tol;
+    const build = (mod) => {
+      const f = selfTestFixture();
+      if (mod) mod(f);
+      return { f, m: solveLog(f.checkpoints, f.plan) };
+    };
+    {
+      const { m } = build();
+      check("KISP route", "total distance 192.0 NM", near(m.totals.distanceNm, 192, 0.001), m.totals.distanceNm);
+      check("KISP route", "total time 103.7 min", formatMinutes(m.totals.eteMin) === "103.7", formatMinutes(m.totals.eteMin));
+      check("KISP route", "total fuel 21.0 gal with taxi and climb", formatFixed(m.totals.legFuelGal, 1) === "21.0", formatFixed(m.totals.legFuelGal, 1));
+      const want = [[-7.21, 101.02, 335, 348, 36.82], [-4.29, 128.58, 78, 91, 33.13], [8.49, 105.02, 230, 243, 33.71]];
+      want.forEach((w, i) => {
+        const l = m.legs[i];
+        check("KISP route", `leg ${i + 1} WCA, GS, TH, MH, ETE match independent math`, near(l.wcaExact, w[0], 0.02) && near(l.gs, w[1], 0.02) && l.thRounded === w[2] && l.mhRounded === w[3] && near(l.eteMin, w[4], 0.02), `${l.wcaExact} ${l.gs} ${l.thRounded} ${l.mhRounded} ${l.eteMin}`);
+      });
+      check("KISP route", "leg 3 ETA 10:44 and destination ETA match", m.legs[2].etaClock === "10:44" && m.totals.etaClock === "10:44", `${m.legs[2].etaClock} ${m.totals.etaClock}`);
+      check("KISP route", "no problems reported on a complete route", m.problems.length === 0 && m.route.complete, JSON.stringify(m.problems.map((p) => p.text)));
+    }
+    {
+      const { m } = build((f) => { f.checkpoints[0].windFromDeg = null; });
+      check("1 Incomplete route", "leg 1 time is blank when its wind direction is cleared", m.legs[0].eteMin == null && m.legs[0].etaClock == null);
+      check("1 Incomplete route", "later ETAs are blank too (no 10:04 from two legs)", m.legs[1].etaClock == null && m.legs[2].etaClock == null && m.totals.etaClock == null, `${m.legs[1].etaClock} ${m.legs[2].etaClock}`);
+      check("1 Incomplete route", "later legs still show their own time and wait on leg 1", m.legs[1].eteMin > 0 && m.legs[1].waitsOnLeg === 0);
+      check("1 Incomplete route", "totals are blank", m.totals.distanceNm === 62 + 71 + 59 && m.totals.eteMin == null && m.totals.legFuelGal == null && m.fuel.requiredGal == null);
+      const p = m.problems.find((x) => x.leg === 0 && x.blocks === "time");
+      check("1 Incomplete route", "message names the leg and the missing field", p && /Leg 1 \(KISP/.test(p.text) && /wind direction is missing/.test(p.text), p && p.text);
+      check("1 Incomplete route", "route reports incomplete and points at leg 1", !m.route.complete && m.route.firstBlockedLeg === 0);
+    }
+    {
+      const a = build((f) => { f.checkpoints[0].windKt = 0; f.checkpoints[0].windFromDeg = null; });
+      const b = build((f) => { f.checkpoints[0].windKt = 0; f.checkpoints[0].windFromDeg = 123; });
+      const l = a.m.legs[0];
+      check("1 Calm wind", "calm (0 kt, no direction) solves the leg", a.m.route.complete && l.calm && l.wcaExact === 0 && l.thRounded === 342 && near(l.gs, 113, 0.001), `${l.calm} ${l.wcaExact} ${l.thRounded} ${l.gs}`);
+      check("1 Calm wind", "calm with a direction typed gives the same answer", near(b.m.legs[0].gs, 113, 0.001) && b.m.legs[0].thRounded === 342);
+      check("1 Calm wind", "no wind speed at all is still reported missing", !build((f) => { f.checkpoints[0].windKt = null; f.checkpoints[0].windFromDeg = null; }).m.route.complete);
+    }
+    {
+      const base = build().m.legs[0];
+      const own = build().m.legs[0];
+      const a = build((f) => { f.checkpoints[0].variationWestDeg = null; }).m.legs[0];
+      check("2 Variation", "cleared leg 1 variation says where the number comes from", a.varSource === "plan" && /using 13W from the plan setting/.test(a.varNote) && a.mhRounded === own.mhRounded, a.varNote);
+      const b = build((f) => { f.checkpoints[1].variationWestDeg = null; f.checkpoints[0].variationWestDeg = 3; }).m.legs[1];
+      check("2 Variation", "an empty leg uses the plan value and says so, even when another leg has its own", b.varSource === "plan" && b.variation === 13 && /using 13W from the plan setting/.test(b.varNote), b.varNote);
+      const c = build((f) => { f.plan.variationWestDeg = null; for (const x of f.checkpoints) x.variationWestDeg = null; });
+      const n0 = c.m.legs[0];
+      check("2 Variation", "no variation anywhere leaves MH and CH blank", n0.varSource === "none" && n0.mhRounded == null && n0.chRounded == null && n0.thRounded === 335 && /MH and CH are blank/.test(n0.varNote), `${n0.mhRounded} ${n0.chRounded}`);
+      check("2 Variation", "time and fuel still work without variation", c.m.route.complete && formatMinutes(c.m.totals.eteMin) === "103.7");
+      const d = build((f) => { f.checkpoints[0].variationWestDeg = 3; }).m.legs[0];
+      check("2 Variation", "a leg with its own variation uses it and shows no inherited note", d.varSource === "leg" && d.variation === 3 && d.varNote === "");
+      void base;
+    }
+    {
+      const bad = build((f) => { f.checkpoints[0].distanceManualNm = -10; f.checkpoints[1].distanceManualNm = 10; });
+      const l0 = bad.m.legs[0];
+      const p = bad.m.problems.find((x) => x.leg === 0);
+      check("5 Bad numbers", "negative distance is rejected with a leg-specific message", p && p.kind === "invalid" && p.path === "cp.0.distanceManualNm" && /Leg 1 \(KISP/.test(p.text) && /more than 0/.test(p.text), p && p.text);
+      check("5 Bad numbers", "-10 then 10 NM no longer cancels: leg 1 has no time and totals are blank", l0.eteMin == null && l0.distanceNm == null && bad.m.totals.distanceNm == null && bad.m.totals.eteMin == null && bad.m.totals.legFuelGal == null && !bad.m.route.complete);
+      check("5 Bad numbers", "no arrival before departure", bad.m.legs.every((l) => l.etaClock == null));
+      check("5 Bad numbers", "the other leg is still calculated by itself", bad.m.legs[1].eteMin > 0 && bad.m.legs[2].eteMin > 0);
+      const zero = build((f) => { f.checkpoints[2].distanceManualNm = 0; });
+      check("5 Bad numbers", "zero distance is rejected", zero.m.legs[2].eteMin == null && zero.m.problems.some((x) => x.leg === 2 && /more than 0/.test(x.text)));
+      const tas = build((f) => { f.checkpoints[1].tasOverrideKt = -5; });
+      check("5 Bad numbers", "negative TAS is rejected on that leg", tas.m.legs[1].tas == null && tas.m.problems.some((x) => x.leg === 1 && x.path === "cp.1.tasOverrideKt" && /TAS must be more than 0/.test(x.text)));
+      const gph = build((f) => { f.plan.gph = -3; });
+      check("5 Bad numbers", "negative fuel flow is rejected; time still works, fuel is blank", gph.m.totals.legFuelGal == null && gph.m.fuel.requiredGal == null && formatMinutes(gph.m.totals.eteMin) === "103.7" && gph.m.problems.some((x) => x.path === "plan.gph" && x.kind === "invalid"));
+      const wind = build((f) => { f.checkpoints[0].windKt = -4; });
+      check("5 Bad numbers", "negative wind speed is rejected", wind.m.legs[0].eteMin == null && wind.m.problems.some((x) => x.leg === 0 && /can't be negative/.test(x.text)));
+      const cas = build((f) => { for (const c of f.checkpoints) c.tasOverrideKt = null; f.plan.casKt = -100; });
+      check("5 Bad numbers", "negative CAS is rejected", cas.m.legs[0].tas == null && cas.m.problems.some((x) => /CAS must be more than 0/.test(x.text)));
+    }
+    {
+      let ok = false;
+      let detail = "";
+      try {
+        for (const sheet of document.styleSheets) {
+          for (const rule of sheet.cssRules) {
+            if (rule.type === CSSRule.MEDIA_RULE && /print/.test(rule.conditionText || rule.media.mediaText)) {
+              const css = rule.cssText;
+              ok = /landscape/.test(css) && /\.table-wrap/.test(css) && /overflow: visible/.test(css) && /min-width: 0/.test(css) && /table-header-group/.test(css);
+              detail = "print rule found";
+            }
+          }
+        }
+      } catch (err) {
+        detail = String(err);
+      }
+      check("3 Print", "print stylesheet sets landscape, un-scrolls the table and repeats the header", ok, detail);
+      check("3 Print", "table has the navtable hook and a scroll wrapper the print rules target", !!document.querySelector("table.navtable") && !!document.querySelector(".table-wrap"));
+    }
+    {
+      const keepState = state;
+      const keepModel = model;
+      const keepSel = ui.selected;
+      try {
+        const f = selfTestFixture();
+        state = { version: 1, meta: { ...state.meta }, plan: f.plan, checkpoints: f.checkpoints };
+        model = solveLog(state.checkpoints, state.plan);
+        const first = legCardHtml(0);
+        const mid = legCardHtml(1);
+        const need = ["courseManualDeg", "distanceManualNm", "windFromDeg", "windKt", "variationWestDeg", "tasOverrideKt"];
+        check("4 Phone leg card", "card holds course, wind, speed and variation inputs for the leg", need.every((k) => first.includes(`cp.0.${k}`)));
+        check("4 Phone leg card", "card holds heading, time and fuel answers together", ["-tc", "-th", "-mh", "-ch", "-gs", "-ete", "-eta", "-fuel"].every((k) => first.includes(`data-out="leg-0${k}"`)));
+        check("4 Phone leg card", "prev is off on leg 1 and both are on in the middle", /card-prev" disabled/.test(first) && !/card-prev" disabled/.test(mid) && !/card-next" disabled/.test(mid));
+        check("4 Phone leg card", "card shows Leg 2 of 3", /Leg 2 of 3/.test(mid));
+        const css = [...document.styleSheets].flatMap((s) => [...s.cssRules]).map((r) => r.cssText).join("\n");
+        check("4 Phone leg card", "phone rules show the card and hide the wide grid", /max-width: 700px/.test(css) && /\.legcard/.test(css) && /\.table-wrap/.test(css));
+      } finally {
+        state = keepState;
+        model = keepModel;
+        ui.selected = keepSel;
+      }
+    }
+    const failed = results.filter((r) => !r.ok);
+    window.__selftest = { total: results.length, passed: results.length - failed.length, failed: failed.length, results };
+    const out = root.querySelector("#selftest-out");
+    if (out) {
+      let group = "";
+      const lines = [`<p><strong>${results.length - failed.length} of ${results.length} checks passed${failed.length ? `, ${failed.length} FAILED` : ""}.</strong></p>`];
+      for (const r of results) {
+        if (r.group !== group) {
+          group = r.group;
+          lines.push(`<p style="margin:8px 0 2px"><strong>${esc2(group)}</strong></p>`);
+        }
+        lines.push(`<div data-result="${r.ok ? "pass" : "fail"}" style="color:${r.ok ? "var(--ok)" : "var(--warn)"}">${r.ok ? "PASS" : "FAIL"} \u2014 ${esc2(r.name)}${r.ok ? "" : ` (${esc2(String(r.detail))})`}</div>`);
+      }
+      out.innerHTML = lines.join("");
+      out.dataset.status = failed.length ? "fail" : "pass";
+      const dlg = root.querySelector("#dlg-selftest");
+      if (dlg && !dlg.open && dlg.showModal) dlg.showModal();
+    }
+    return window.__selftest;
   }
   function esc2(s) {
     return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
