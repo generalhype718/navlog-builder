@@ -815,7 +815,11 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
     if (!Number.isFinite(n2)) return null;
     if (m[2] === "E") n2 = -Math.abs(n2);
     if (m[2] === "W") n2 = Math.abs(n2);
-    return n2;
+    return Math.abs(n2) <= 180 ? n2 : null;
+  }
+  function variationField(raw) {
+    const v = parseVariation(String(raw ?? ""));
+    return v == null ? String(raw ?? "") : formatWest(v);
   }
   function formatMinutes(min) {
     if (!Number.isFinite(min)) return null;
@@ -827,7 +831,10 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
   }
   function solveLog(checkpoints, plan) {
     const legs = [];
-    const altimeter = finite(plan.altimeterInHg);
+    const altimeterRaw = finite(plan.altimeterInHg);
+    const metarSource = plan.metarAltimeterSource;
+    const metarExpired = metarSource && (metarSource.id !== airportIdent(checkpoints[0]?.name) || !Number.isFinite(metarSource.observedAt) || Date.now()-metarSource.observedAt > MAX_METAR_AGE_MS || metarSource.observedAt-Date.now()>10*60*1000);
+    const altimeter = metarExpired ? null : altimeterRaw;
     const gphRaw = finite(plan.gph);
     const taxiRaw = finite(plan.taxiClimbGal);
     const personalRaw = finite(plan.personalReserveGal);
@@ -851,7 +858,9 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
     const reserveMin = plan.dayNight === "night" ? 45 : 30;
     const card = plan.deviationCard || {};
     const planCas = finite(plan.casKt);
-    const planVar = finite(plan.variationWestDeg);
+    if(metarExpired) planIssue("invalid", "departure METAR", "plan.altimeterInHg", "The stored departure METAR is stale or belongs to another station. Verify a current pressure setting before using derived TAS.", "review");
+    const planVar = parseVariation(String(plan.variationWestDeg ?? ""));
+    const planVarInvalid = hasEntry(plan.variationWestDeg) && (planVar == null || Math.abs(planVar) > 180);
     let burnedEnroute = 0;
     let cumulativeMin = 0;
     let fuelGap = false;
@@ -864,11 +873,15 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
       const legLabel = `Leg ${i + 1} (${from.name || `fix ${i + 1}`} \u2192 ${to.name || "next"})`;
       const issues = [];
       const addIssue = (kind, field, path, text, blocks) => issues.push({ leg: i, kind, field, path, text: `${legLabel}: ${text}`, body: text, blocks });
-      const geo = greatCircle(num(from.lat), num(from.lon), num(to.lat), num(to.lon));
+      const coordsInvalid = [from, to].some(p => (hasEntry(p.lat) && bounded(p.lat, -90, 90) == null) || (hasEntry(p.lon) && bounded(p.lon, -180, 180) == null));
+      if (coordsInvalid) addIssue("invalid", "coordinates", "", "fix latitude must be −90° to 90° and longitude −180° to 180°.", "time");
+      const geo = coordsInvalid ? null : greatCircle(num(from.lat), num(from.lon), num(to.lat), num(to.lon));
       const courseManual = finite(from.courseManualDeg);
       const distManual = finite(from.distanceManualNm);
-      const tcExact = courseManual != null ? wrap360(courseManual) : geo ? geo.trueCourseDeg : null;
-      if (tcExact == null) addIssue("missing", "true course", `cp.${i}.courseManualDeg`, "true course is missing. Type it, or fill in latitude and longitude for both fixes.", "time");
+      const courseInvalid = hasEntry(from.courseManualDeg) && bounded(from.courseManualDeg, 0, 360) == null;
+      const tcExact = courseInvalid ? null : courseManual != null ? wrap360(courseManual) : geo ? geo.trueCourseDeg : null;
+      if (courseInvalid) addIssue("invalid", "true course", `cp.${i}.courseManualDeg`, "true course must be 0° to 360°.", "time");
+      else if (tcExact == null) addIssue("missing", "true course", `cp.${i}.courseManualDeg`, "true course is missing. Type it, or fill in latitude and longitude for both fixes.", "time");
       const distRaw = distManual != null ? distManual : geo ? geo.distanceNm : null;
       let dist = distRaw;
       if (distRaw == null) {
@@ -877,7 +890,7 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
         dist = null;
         addIssue("invalid", "distance", `cp.${i}.distanceManualNm`, `distance must be more than 0 NM. It is ${Number(distRaw.toFixed(1))}. Fix this leg's distance.`, "time");
       }
-      const tcRounded = tcExact == null ? null : roundHalfAway(tcExact);
+      const tcRounded = tcExact == null ? null : wrap360(roundHalfAway(tcExact));
       const altitude = finite(from.altitudeFt);
       const terrain = finite(from.terrainFt);
       const pa = pressureAltitudeFt(altitude, altimeter);
@@ -908,15 +921,20 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
       const windFromRaw = finite(from.windFromDeg);
       const windKt = finite(from.windKt);
       const calm = windKt === 0;
+      const grid = from.windGridSource;
+      const gridInvalid = grid && (!Number.isFinite(grid.validAt) || Math.abs(grid.validAt-Date.now())>90*60*1000 || grid.leg!==weatherLegKey(from,to));
+      if(gridInvalid) addIssue("invalid", "wind forecast", `cp.${i}.windKt`, "stored winds aloft are stale or were imported for a different leg/altitude. Verify and re-enter winds for this route.", "time");
+      const windDirectionInvalid = hasEntry(from.windFromDeg) && bounded(from.windFromDeg, 0, 360) == null;
       const windFrom = calm && windFromRaw == null ? 0 : windFromRaw;
+      if (windDirectionInvalid) addIssue("invalid", "wind direction", `cp.${i}.windFromDeg`, "true wind direction must be 0° to 360°. For calm, clear the direction and use 0 kt.", "time");
       if (windKt == null) {
         addIssue("missing", "wind", `cp.${i}.windKt`, "wind speed is missing. Type it, or tap Calm if there is no wind.", "time");
       } else if (windKt < 0) {
         addIssue("invalid", "wind speed", `cp.${i}.windKt`, `wind speed can't be negative. It is ${windKt}.`, "time");
-      } else if (!calm && windFromRaw == null) {
+      } else if (!calm && !windDirectionInvalid && windFromRaw == null) {
         addIssue("missing", "wind direction", `cp.${i}.windFromDeg`, "wind direction is missing. Type the true direction it blows from, or tap Calm if there is no wind.", "time");
       }
-      const windOk = windKt != null && windKt >= 0 && windFrom != null;
+      const windOk = windKt != null && windKt >= 0 && windFrom != null && !windDirectionInvalid && !gridInvalid;
       const tri = tcExact != null && windOk && tas != null ? windTriangle({ trueCourseDeg: tcExact, windFromDeg: windFrom, windKt, tasKt: tas }) : null;
       if (tri && tri.impossible) {
         addIssue("invalid", "wind", `cp.${i}.windKt`, tri.reason === "crosswind" ? `the ${windKt} kt crosswind is too strong for ${Number(tas.toFixed(0))} kt TAS. No heading holds this course.` : `the ${windKt} kt headwind leaves no groundspeed at ${Number(tas.toFixed(0))} kt TAS.`, "time");
@@ -926,23 +944,30 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
       const thExact = tri && !tri.impossible ? tri.trueHeadingDeg : null;
       const thRounded = tcRounded != null && wcaRounded != null ? wrap360(tcRounded + wcaRounded) : null;
       const gs = tri && !tri.impossible ? tri.gsKt : null;
-      const ownVar = finite(from.variationWestDeg);
+      const ownVar = parseVariation(String(from.variationWestDeg ?? ""));
       let variation = null;
       let varSource = "none";
-      if (ownVar != null) {
+      const ownVarInvalid = hasEntry(from.variationWestDeg) && (ownVar == null || Math.abs(ownVar) > 180);
+      const variationInvalid = ownVarInvalid || (ownVar == null && planVarInvalid);
+      if (variationInvalid) {
+        varSource = "invalid";
+        addIssue("invalid", "variation", ownVarInvalid ? `cp.${i}.variationWestDeg` : "plan.variationWestDeg", "magnetic variation must be 0° to 180° east or west. MH and CH are blank until corrected.", "heading");
+      } else if (ownVar != null) {
         variation = ownVar;
         varSource = "leg";
       } else if (planVar != null) {
         variation = planVar;
         varSource = "plan";
       }
-      const varNote = varSource === "leg" ? "" : varSource === "plan" ? `using ${formatWest(variation)} from the plan setting` : "no variation anywhere, so MH and CH are blank. Type one, like 8W.";
+      const varNote = varSource === "invalid" ? "invalid variation; MH and CH are blank" : varSource === "leg" ? "" : varSource === "plan" ? `using ${formatWest(variation)} from the plan setting` : "no variation anywhere, so MH and CH are blank. Type one, like 8W.";
       if (varSource === "none") addIssue("missing", "variation", `cp.${i}.variationWestDeg`, "no magnetic variation is set, so MH and CH are blank. Type one, like 8W.", "heading");
       const varRounded = variation == null ? null : roundHalfAway(variation);
       const mcExact = tcExact != null && variation != null ? magneticCourseDeg(tcExact, variation) : null;
       const mhExact = thExact != null && variation != null ? applyWestCorrection(thExact, variation) : null;
       const mhRounded = thRounded != null && varRounded != null ? wrap360(thRounded + varRounded) : null;
-      const devExact = mhRounded != null ? deviationFromCard(mhRounded, card) : null;
+      const cardInvalid = Object.values(card).some(v=>hasEntry(v)&&bounded(v,-180,180)==null);
+      if (cardInvalid) addIssue("invalid", "compass deviation", "", "a compass-card value is invalid. Compass heading stays blank until corrected.", "heading");
+      const devExact = mhRounded != null && !cardInvalid ? deviationFromCard(mhRounded, card) : null;
       const devRounded = devExact == null ? null : roundHalfAway(devExact);
       const chRounded = mhRounded != null && devRounded != null ? wrap360(mhRounded + devRounded) : null;
       const vfr = altitude != null && terrain != null && mcExact != null ? vfrCruisingAltitude({
@@ -950,7 +975,9 @@ dialog .rowbtns button, .body > button { min-height: 44px; padding: 8px 12px; bo
         surfaceFt: terrain,
         magneticCourseDeg: mcExact
       }) : { applies: false, ok: null, reason: "missing", agl: null };
-      const ete = dist != null && gs != null ? legMinutes(dist, gs) : null;
+      const belowTerrain = altitude != null && terrain != null && altitude <= terrain;
+      if (belowTerrain) addIssue("invalid", "terrain clearance", `cp.${i}.altitudeFt`, "planned altitude is at or below the entered terrain. Route time and fuel totals are blocked; verify terrain and legal clearance.", "time");
+      const ete = !belowTerrain && !coordsInvalid && dist != null && gs != null ? legMinutes(dist, gs) : null;
       const enrouteGal = ete != null && gph != null ? fuelFromMinutes(ete, gph) : null;
       const taxiThis = i === 0 ? taxi : 0;
       if (ete == null && chainOk) {
@@ -1758,7 +1785,7 @@ ETA = ${leg.etaClock}` : ""}`
     return {
       version: 1,
       meta: { date: today(), aircraftN: "", sampleWeather: false, name: "Blank log" },
-      plan: basePlan(),
+      plan: {...basePlan(),altimeterInHg:null,variationWestDeg:null},
       checkpoints: [
         cp({
           id: "dep",
@@ -1766,7 +1793,7 @@ ETA = ${leg.etaClock}` : ""}`
           fullName: "",
           kind: "airport",
           remark: "Departure",
-          variationWestDeg: PRACTICE_VARIATION_WEST
+          variationWestDeg: null
         }),
         cp({
           id: "dest",
@@ -1809,47 +1836,89 @@ ETA = ${leg.etaClock}` : ""}`
     const q = ids.filter(Boolean).join(",");
     return `https://aviationweather.gov/api/data/metar?ids=${encodeURIComponent(q)}&format=json`;
   }
-  function windtempUrl() {
-    return "https://aviationweather.gov/api/data/windtemp?region=mia&level=low";
-  }
   function windGridUrl(code, bbox) {
     return `https://aviationweather.gov/api/data/wind?level=${code}&bbox=${encodeURIComponent(bbox)}&format=json`;
   }
+  function hasEntry(value) {
+    return value != null && String(value).trim() !== "";
+  }
+  function bounded(value, low, high) {
+    if (!hasEntry(value) || (typeof value !== "number" && typeof value !== "string")) return null;
+    const n = Number(value);
+    return Number.isFinite(n) && n >= low && n <= high ? n : null;
+  }
+  function checkedPoint(fix) {
+    const lat = bounded(fix?.lat, -90, 90), lon = bounded(fix?.lon, -180, 180);
+    return lat != null && lon != null ? {lat, lon} : null;
+  }
   function routeBbox(checkpoints) {
-    const lats = [];
-    const lons = [];
-    for (const c of checkpoints) {
-      const lat = parseFloat(c.lat);
-      const lon = parseFloat(c.lon);
-      if (Number.isFinite(lat) && Number.isFinite(lon)) {
-        lats.push(lat);
-        lons.push(lon);
-      }
-    }
-    if (!lats.length) return null;
+    const points = checkpoints.map(checkedPoint);
+    if (points.length < 2 || points.some(p => !p)) return null;
+    const lats = points.map(p => p.lat), lons = points.map(p => p.lon);
+    if (Math.max(...lons) - Math.min(...lons) > 180 || Math.min(...lons) < -179.75 || Math.max(...lons) > 179.75) return null;
     const pad = 0.25;
-    const f = (n2) => n2.toFixed(3);
-    return `${f(Math.min(...lats) - pad)},${f(Math.min(...lons) - pad)},${f(Math.max(...lats) + pad)},${f(Math.max(...lons) + pad)}`;
+    const f = (n) => n.toFixed(3);
+    return `${f(Math.max(-90, Math.min(...lats) - pad))},${f(Math.min(...lons) - pad)},${f(Math.min(90, Math.max(...lats) + pad))},${f(Math.max(...lons) + pad)}`;
   }
-  function metarAltimeterInHg(ob) {
-    if (!ob || typeof ob !== "object") return null;
-    if (typeof ob.rawOb === "string") {
-      const m = ob.rawOb.match(/\bA(\d{4})\b/);
-      if (m) return parseInt(m[1], 10) / 100;
-    }
-    if (typeof ob.altim === "number" && Number.isFinite(ob.altim)) {
-      if (ob.altim > 80) return ob.altim * HPA_TO_INHG;
-      return ob.altim;
-    }
-    return null;
+  function airportIdent(value) {
+    const id = String(value || "").trim().toUpperCase();
+    return /^[A-Z][A-Z0-9]{3}$/.test(id) ? id : null;
   }
-  function metarSurfaceWind(ob) {
+  function routeAirportIds(checkpoints) {
+    return [...new Set([airportIdent(checkpoints[0]?.name), airportIdent(checkpoints.at(-1)?.name)].filter(Boolean))];
+  }
+  function latestMetarMonthStamp(token, now) {
+    const m = String(token).match(/^(\d{2})(\d{2})(\d{2})Z$/);
+    if (!m) return null;
+    const [, day, hour, minute] = m.map(Number);
+    if (!(day >= 1 && day <= 31 && hour <= 23 && minute <= 59)) return null;
+    const t = new Date(now);
+    const candidates = [-1, 0, 1].map(offset => {
+      const base = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + offset, 1));
+      const dt = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), day, hour, minute));
+      return dt.getUTCMonth() === base.getUTCMonth() ? dt.getTime() : null;
+    }).filter(Number.isFinite);
+    return candidates.sort((a, b) => Math.abs(a-now) - Math.abs(b-now))[0] ?? null;
+  }
+  function parseRawMetar(text, now = Date.now()) {
+    if (typeof text !== "string") return null;
+    const rawOb = text.trim().toUpperCase().replace(/=\s*$/, "");
+    const head = rawOb.match(/^(?:(?:METAR|SPECI)\s+)?([A-Z][A-Z0-9]{3})\s+(\d{6}Z)(?:\s|$)/);
+    if (!head) return null;
+    const main = rawOb.split(/\sRMK(?:\s|$)/)[0];
+    const wind = main.match(/(?:^|\s)(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?(KT|MPS|KMH)(?:\s|$)/);
+    const temp = main.match(/(?:^|\s)(M?\d{2})\/(?:M?\d{2}|\/\/)?(?:\s|$)/);
+    const alt = main.match(/(?:^|\s)([AQ])(\d{4})(?:\s|$)/);
+    const windFactor = wind?.[4] === "MPS" ? 1.943844 : wind?.[4] === "KMH" ? 1/1.852 : 1;
+    return {
+      icaoId: head[1], observationToken: head[2], observedAt: latestMetarMonthStamp(head[2], now), rawOb,
+      altimeter: alt ? (alt[1] === "A" ? Number(alt[2])/100 : Number(alt[2])*HPA_TO_INHG) : null,
+      wind: wind && (wind[1] === "VRB" || bounded(wind[1],0,360) != null) ? {dir:wind[1]==="VRB"?"VRB":Number(wind[1]), spd:Math.round(Number(wind[2])*windFactor), gust:wind[3]?Math.round(Number(wind[3])*windFactor):null} : null,
+      temp: temp ? Number(temp[1].replace("M", "-")) : null
+    };
+  }
+  const MAX_METAR_AGE_MS = 2 * 60 * 60 * 1000; // App freshness policy, not a regulatory cutoff.
+  function normalizedMetar(ob, now) {
     if (!ob || typeof ob !== "object") return null;
-    if (ob.wdir == null || ob.wspd == null || ob.wdir === "VRB") return null;
-    const dir = Number(ob.wdir);
-    const spd = Number(ob.wspd);
-    if (!Number.isFinite(dir) || !Number.isFinite(spd)) return null;
-    return { dir, spd };
+    const raw = parseRawMetar(ob.rawOb, now);
+    const jsonId = airportIdent(ob.icaoId);
+    if (hasEntry(ob.icaoId) && !jsonId) return null;
+    if (raw && jsonId && jsonId !== raw.icaoId) return null;
+    if (hasEntry(ob.rawOb) && !raw) return null;
+    const icaoId = raw?.icaoId ?? jsonId;
+    if (!icaoId) return null;
+    const apiTime = typeof ob.obsTime === "number" && Number.isFinite(ob.obsTime) ? ob.obsTime * 1000 : null;
+    if (apiTime != null && raw && (!/^(\d{2})(\d{2})(\d{2})Z$/.test(raw.observationToken) || !Number.isFinite(new Date(apiTime).getTime()) || new Date(apiTime).toISOString().slice(8, 16).replace(/[-T:]/g, "") + "Z" !== raw.observationToken)) return null;
+    const observedAt = apiTime ?? raw?.observedAt ?? null;
+    const jsonAlt = bounded(ob.altim, 21, 1100);
+    const jsonDir = ob.wdir === "VRB" ? "VRB" : bounded(ob.wdir, 0, 360);
+    const jsonSpeed = bounded(ob.wspd, 0, 300);
+    return {
+      icaoId, observedAt, rawOb: raw?.rawOb ?? "",
+      altimeter: raw?.altimeter ?? (jsonAlt != null ? (jsonAlt > 80 ? jsonAlt * HPA_TO_INHG : jsonAlt) : null),
+      wind: raw?.wind ?? (jsonDir != null && jsonSpeed != null ? {dir:jsonDir, spd:jsonSpeed, gust:bounded(ob.wgst,0,300)} : null),
+      temp: raw?.temp ?? bounded(ob.temp,-100,80)
+    };
   }
   function parseFdGroup(token) {
     if (typeof token !== "string") return null;
@@ -1911,6 +1980,20 @@ ETA = ${leg.etaClock}` : ""}`
     }
     return stations;
   }
+  function freshGridFeatures(collection, now = Date.now()) {
+    if (!collection || !Array.isArray(collection.features)) return [];
+    function stamp(raw) {
+      if (typeof raw === "number" && Number.isFinite(raw)) return raw > 1e12 ? raw : raw * 1000;
+      if (typeof raw !== "string" || !/(?:Z|[+-]\d{2}:?\d{2})$/.test(raw)) return null;
+      const t = Date.parse(raw);
+      return Number.isFinite(t) ? t : null;
+    }
+    const rootTime = collection.validTime ?? collection.properties?.validTime;
+    return collection.features.flatMap(f => {
+      const valid = stamp(f?.properties?.validTime ?? rootTime);
+      return valid != null && Math.abs(valid-now) <= 90*60*1000 ? [{...f,verifiedValidAt:valid}] : [];
+    });
+  }
   function sampleWindGrid(collection, lat, lon) {
     const features = collection && Array.isArray(collection.features) ? collection.features : collection;
     if (!Array.isArray(features)) return null;
@@ -1919,10 +2002,15 @@ ETA = ${leg.etaClock}` : ""}`
     for (const f of features) {
       const coords = f && f.geometry && f.geometry.coordinates;
       const props = f && f.properties || {};
-      if (!coords || !Number.isFinite(Number(props.wdir)) || !Number.isFinite(Number(props.wspd))) continue;
-      pts.push({ lon: Number(coords[0]), lat: Number(coords[1]), dir: Number(props.wdir), spd: Number(props.wspd) });
+      const px = coords && bounded(coords[0],-180,180), py = coords && bounded(coords[1],-90,90);
+      const dir = bounded(props.wdir,0,360), spd = bounded(props.wspd,0,300);
+      if (px == null || py == null || dir == null || spd == null) continue;
+      pts.push({lon:px,lat:py,dir,spd});
     }
     if (!pts.length) return null;
+    // No out-of-area extrapolation. Use only a local neighborhood inside the grid.
+    const ext=pts.reduce((b,p)=>[Math.min(b[0],p.lat),Math.max(b[1],p.lat),Math.min(b[2],p.lon),Math.max(b[3],p.lon)],[Infinity,-Infinity,Infinity,-Infinity]);
+    if (lat < ext[0] || lat > ext[1] || lon < ext[2] || lon > ext[3]) return null;
     let wsum = 0;
     let x = 0;
     let y = 0;
@@ -1932,6 +2020,7 @@ ETA = ${leg.etaClock}` : ""}`
       const dlon = lon - p.lon;
       const d2 = dlat * dlat + dlon * dlon;
       if (d2 < 1e-12) return { dir: wrap360(p.dir), spd: p.spd };
+      if (d2 > 1) continue;
       const w = 1 / d2;
       const rad = p.dir * Math.PI / 180;
       x += w * Math.sin(rad);
@@ -1943,12 +2032,9 @@ ETA = ${leg.etaClock}` : ""}`
     return { dir: wrap360(Math.atan2(x, y) * (180 / Math.PI)), spd: s / wsum };
   }
   function midpoint(a, b) {
-    const lat1 = parseFloat(a.lat);
-    const lon1 = parseFloat(a.lon);
-    const lat2 = parseFloat(b.lat);
-    const lon2 = parseFloat(b.lon);
-    if (![lat1, lon1, lat2, lon2].every(Number.isFinite)) return null;
-    return { lat: (lat1 + lat2) / 2, lon: (lon1 + lon2) / 2 };
+    const p=checkedPoint(a),q=checkedPoint(b);
+    if (!p||!q||Math.abs(p.lon-q.lon)>180) return null;
+    return {lat:(p.lat+q.lat)/2,lon:(p.lon+q.lon)/2};
   }
   function nearestStation(stations, lat, lon) {
     let best = null;
@@ -1962,7 +2048,10 @@ ETA = ${leg.etaClock}` : ""}`
         best = s;
       }
     }
-    return best || stations[0] || null;
+    return best && bestD <= 1 ? best : null;
+  }
+  function weatherLegKey(a,b) {
+    return JSON.stringify([a?.name,a?.lat,a?.lon,a?.altitudeFt,b?.name,b?.lat,b?.lon]);
   }
   function applyWinds(log, { grids = [], fdStations = [] } = {}) {
     const next = structuredClone(log);
@@ -1976,10 +2065,17 @@ ETA = ${leg.etaClock}` : ""}`
       if (!mid || !Number.isFinite(alt)) continue;
       const levels = [];
       for (const g of grids) {
-        const sample = sampleWindGrid(g.features || g, mid.lat, mid.lon);
+        const features=g.features || [];
+        const validTimes=new Set(features.map(f=>f.verifiedValidAt));
+        if(validTimes.size!==1) continue;
+        const validAt=[...validTimes][0];
+        if(!Number.isFinite(validAt)||Math.abs(validAt-Date.now())>90*60*1000) continue;
+        const sample = sampleWindGrid(features, mid.lat, mid.lon);
         if (!sample) continue;
-        levels.push({ altFt: g.altFt, dir: sample.dir, spd: sample.spd, tempC: null, lightVariable: false });
+        levels.push({ altFt: g.altFt, dir: sample.dir, spd: sample.spd, tempC: null, lightVariable: false, validAt });
       }
+      // Never blend layers from different forecast validity times.
+      if(grids.length && new Set(levels.map(l=>l.validAt)).size!==1)continue;
       let fdNote = null;
       if (fdStations.length) {
         const station = nearestStation(fdStations, mid.lat, mid.lon);
@@ -2004,13 +2100,14 @@ ETA = ${leg.etaClock}` : ""}`
           }
         }
       }
-      if (!levels.length) continue;
+      if (!levels.length || (grids.length && (alt < Math.min(...levels.map(l=>l.altFt)) || alt > Math.max(...levels.map(l=>l.altFt))))) continue;
       const profile = levels.length === 1 && levels[0].altFt === alt ? levels[0] : windAtAltitude(levels, alt);
       if (!profile || profile.dir == null || !Number.isFinite(profile.spd)) continue;
       cps[i].windFromDeg = Math.round(wrap360(profile.dir));
       cps[i].windKt = Math.round(profile.spd);
       cps[i].windSample = false;
       cps[i].windSource = fdNote && !grids.length ? `FD ${fdNote}` : "AWC wind grid";
+      cps[i].windGridSource = grids.length ? {validAt:levels[0].validAt,leg:weatherLegKey(cps[i],cps[i+1])} : null;
       windFills += 1;
       const temp = profile.temp != null ? profile.temp : profile.tempC;
       if (temp != null && cps[i].tempSample !== false) {
@@ -2035,31 +2132,38 @@ ETA = ${leg.etaClock}` : ""}`
     next.meta.sampleWeather = anySample;
     return { log: next, notes, windFills, tempFills };
   }
-  function applyMetars(log, metars) {
+  function applyMetars(log, metars, now = Date.now()) {
     const next = structuredClone(log);
     const notes = [];
-    if (!Array.isArray(metars) || !metars.length) return { log: next, notes, altimeter: null };
-    const byId = new Map(metars.filter((m) => m && m.icaoId).map((m) => [String(m.icaoId).toUpperCase(), m]));
-    const depIdent = (next.checkpoints[0].name || "").toUpperCase();
-    const destIdent = (next.checkpoints[next.checkpoints.length - 1].name || "").toUpperCase();
-    const dep = byId.get(depIdent) || metars[0];
-    const altimeter = dep ? metarAltimeterInHg(dep) : null;
+    const ids = routeAirportIds(next.checkpoints);
+    const depId = airportIdent(next.checkpoints[0]?.name);
+    const byId = new Map();
+    for (const ob of Array.isArray(metars) ? metars : []) {
+      const report = normalizedMetar(ob, now);
+      if (!report || !ids.includes(report.icaoId)) continue;
+      const previous = byId.get(report.icaoId);
+      if (!previous || (report.observedAt ?? -Infinity) > (previous.observedAt ?? -Infinity)) byId.set(report.icaoId, report);
+    }
+    const dep = byId.get(depId);
+    const fresh = dep && dep.observedAt != null && dep.observedAt <= now+10*60*1000 && dep.observedAt >= now-MAX_METAR_AGE_MS;
+    const altimeter = fresh ? bounded(dep.altimeter, 25, 33) : null;
     if (altimeter != null) {
       next.plan.altimeterInHg = Math.round(altimeter * 100) / 100;
-      notes.push(
-        `Altimeter set to ${next.plan.altimeterInHg.toFixed(2)} inHg from the ${dep.icaoId || depIdent} METAR. Pressure altitude uses this setting.`
-      );
+      next.plan.metarAltimeterSource = {id:depId,observedAt:dep.observedAt};
+      notes.push(`Altimeter set to ${next.plan.altimeterInHg.toFixed(2)} inHg from ${depId}, observed ${new Date(dep.observedAt).toISOString().slice(0,16).replace("T"," ")} UTC.`);
+    } else {
+      notes.push(depId && dep ? `Departure ${depId} altimeter not applied: the report is stale, not time-verifiable, or has no valid setting. Existing value unchanged; verify manually.` : `No verified METAR for departure ${depId || "(enter four-letter ICAO ID)"}; existing altimeter unchanged.`);
     }
-    for (const ident of [depIdent, destIdent]) {
-      const ob = byId.get(ident);
+    for (const id of ids) {
+      const ob = byId.get(id);
       if (!ob) continue;
-      const wind = metarSurfaceWind(ob);
-      const windTxt = wind ? `${String(wind.dir).padStart(3, "0")}\xB0 at ${wind.spd} kt` : "wind not in the report";
-      const tempTxt = Number.isFinite(ob.temp) ? `${ob.temp}\xB0C` : "no temp";
-      notes.push(`${ident} surface (not cruise): ${windTxt}, ${tempTxt}. ${ob.rawOb || ""}`.trim());
+      const w = ob.wind;
+      const wind = !w ? "wind not in report" : w.spd === 0 ? "calm" : (w.dir === "VRB" ? "variable" : `${String(w.dir).padStart(3,"0")}° true`) + ` at ${w.spd} kt`+(w.gust != null?`, gust ${w.gust} kt`:"");
+      const temp = ob.temp == null ? "temperature not in report" : `${ob.temp}°C`;
+      notes.push(`${id} surface (not cruise): ${wind}, ${temp}. ${ob.rawOb}`.trim());
     }
-    notes.push("Surface wind was not copied into the cruise wind column. Cruise wind comes from winds aloft.");
-    return { log: next, notes, altimeter };
+    notes.push("Surface wind and temperature were not copied to the cruise columns.");
+    return {log:next, notes, altimeter};
   }
   function describeWindtempError(body) {
     const msg = body && (body.error || body.message);
@@ -2191,7 +2295,7 @@ ETA = ${leg.etaClock}` : ""}`
       <p id="wx-status" aria-live="polite">Optional. The log works with nothing but what you type.</p>
       <div class="rowbtns"><button type="button" data-action="wx-go">Try aviationweather.gov</button></div>
       <div id="wx-links" class="fine"></div>
-      <label>Paste a METAR, an FD bulletin, or a wind-grid JSON
+      <label>Paste a METAR or a wind-grid JSON
         <textarea id="wx-paste" rows="6" placeholder="Paste here if the browser blocked the download."></textarea>
       </label>
       <label>If this paste is a wind grid, which level is it?
@@ -2249,7 +2353,7 @@ ETA = ${leg.etaClock}` : ""}`
       <label>GPH<input data-path="plan.gph" data-kind="number" inputmode="decimal" placeholder="POH" value="${numAttr(state.plan.gph)}"></label>
       <label>Altitude for every leg<input id="alt-all" inputmode="decimal" placeholder="8500"></label>
       <button type="button" class="mini" data-action="apply-alt" style="min-width:88px">Set alts</button>
-      <label>Var for every leg<input id="var-all" placeholder="8W" value="${esc2(formatWest(state.plan.variationWestDeg) || "")}"></label>
+      <label>Var for every leg<input id="var-all" placeholder="8W" value="${esc2(variationField(state.plan.variationWestDeg))}"></label>
       <button type="button" class="mini" data-action="apply-var" style="min-width:88px">Set var</button>
       <div class="seg" role="group" aria-label="Day or night fuel reserve">
         <button type="button" data-action="day" aria-pressed="${state.plan.dayNight !== "night"}">Day 30</button>
@@ -2319,7 +2423,7 @@ ETA = ${leg.etaClock}` : ""}`
     const leg = model.legs[i];
     const courseVal = cp2.courseManualDeg != null ? cp2.courseManualDeg : leg && leg.tcRounded != null ? leg.tcRounded : "";
     const distVal = cp2.distanceManualNm != null ? cp2.distanceManualNm : leg && leg.distanceNm != null ? Number(leg.distanceNm.toFixed(1)) : "";
-    const varVal = cp2.variationWestDeg == null ? "" : formatWest(cp2.variationWestDeg) || "";
+    const varVal = variationField(cp2.variationWestDeg);
     const canUp = i > 1;
     const canDown = i < state.checkpoints.length - 2;
     const nameBlock = i === 0 ? `<div class="cp-name" data-out="cpname-0"></div><div class="cp-sub" data-out="cpfull-0"></div>` : `<input data-path="cp.${i}.name" data-kind="text" value="${esc2(cp2.name || "")}" placeholder="Fix" autocapitalize="characters" aria-label="Checkpoint name">
@@ -2595,7 +2699,7 @@ ETA = ${leg.etaClock}` : ""}`
     if (!cp2 || !leg) return "";
     const courseVal = cp2.courseManualDeg != null ? cp2.courseManualDeg : leg.tcRounded != null ? leg.tcRounded : "";
     const distVal = cp2.distanceManualNm != null ? cp2.distanceManualNm : leg.distanceNm != null ? Number(leg.distanceNm.toFixed(1)) : "";
-    const varVal = cp2.variationWestDeg == null ? "" : formatWest(cp2.variationWestDeg) || "";
+    const varVal = variationField(cp2.variationWestDeg);
     const tile = (key, label, topic, extra = "", cls = "") => `<div class="lc-tile ${cls}" data-topic="${topic}" data-leg="${i}"><div class="k">${label}</div><div class="v ${extra}" data-out="leg-${i}-${key}">\u2014</div>${info(topic, i, `Explain ${label}`)}</div>`;
     const dots = Array.from({ length: nLegs }, (_, j) => `<button type="button" data-action="card-goto" data-leg="${j}" aria-label="Go to leg ${j + 1}" ${j === i ? 'aria-current="true"' : ""}></button>`).join("");
     return `
@@ -2696,6 +2800,7 @@ ETA = ${leg.etaClock}` : ""}`
   }
   function onInput(e) {
     const el = e.target;
+    if (el.id==="prof-var") el.setCustomValidity("");
     if (!el.dataset || !el.dataset.path) return;
     const read = readInput(el);
     if (read.skip) return;
@@ -2768,6 +2873,8 @@ ETA = ${leg.etaClock}` : ""}`
         c.windFromDeg = null;
       }
       c.windSample = false;
+      c.windSource = "";
+      delete c.windGridSource;
       state.meta.sampleWeather = state.checkpoints.some((x) => x.windSample);
       renderSheet();
       refresh();
@@ -2840,7 +2947,10 @@ ETA = ${leg.etaClock}` : ""}`
         return;
       }
       const n2 = parseVariation(rawVar);
-      if (n2 == null) return;
+      if (n2 == null) {
+        showBanner("Variation must be 0° to 180° east or west. Invalid value not applied.", true);
+        return;
+      }
       state.plan.variationWestDeg = n2;
       for (let i = 0; i < state.checkpoints.length - 1; i++) state.checkpoints[i].variationWestDeg = n2;
       renderSheet();
@@ -2906,6 +3016,7 @@ ETA = ${leg.etaClock}` : ""}`
     ui.selected = 0;
     ui.topic = "course";
     ui.grids = /* @__PURE__ */ new Map();
+    ui.pastedGridRoute=null;
     ui.fdStations = [];
     const banner = root.querySelector("#banner");
     if (banner) {
@@ -2929,20 +3040,21 @@ ETA = ${leg.etaClock}` : ""}`
     if (kind === "variation") {
       if (raw.trim() === "") return { value: null };
       const n3 = parseVariation(raw);
-      if (n3 == null) return { skip: true };
-      return { value: n3 };
+      return { value: n3 == null ? raw.trim() : n3 };
     }
     const trimmed = raw.trim();
     if (trimmed === "") return { value: null };
-    if (trimmed === "-" || trimmed === "." || trimmed === "-.") return { skip: true };
-    const n2 = parseFloat(trimmed);
-    if (!Number.isFinite(n2)) return { skip: true };
+    const strict = /\.(courseManualDeg|windFromDeg|lat|lon)$/.test(el.dataset.path || "") || (el.dataset.path || "").startsWith("card.");
+    if (!strict && (trimmed === "-" || trimmed === "." || trimmed === "-.")) return { skip: true };
+    const n2 = strict ? Number(trimmed) : parseFloat(trimmed);
+    if (!Number.isFinite(n2)) return strict ? { value: trimmed } : { skip: true };
     return { value: n2 };
   }
   function assign(path, value) {
     const parts = path.split(".");
     const head = parts[0];
     if (head === "plan") {
+      if(parts[1]==="altimeterInHg") delete state.plan.metarAltimeterSource;
       state.plan[parts[1]] = value;
       return;
     }
@@ -2964,9 +3076,25 @@ ETA = ${leg.etaClock}` : ""}`
       const cp2 = state.checkpoints[Number(parts[1])];
       if (!cp2) return;
       const field = parts[2];
+      if (field === "name" && String(cp2.name || "").trim().toUpperCase() !== String(value || "").trim().toUpperCase()) {
+        cp2.lat = ""; cp2.lon = "";
+        if (Number(parts[1]) === 0 && state.plan.metarAltimeterSource) {
+          state.plan.altimeterInHg = null;
+          delete state.plan.metarAltimeterSource;
+          const setting=root.querySelector('[data-path="plan.altimeterInHg"]');
+          if (setting) setting.value="";
+        }
+      }
       cp2[field] = value;
       if (field === "windFromDeg" || field === "windKt") {
         cp2.windSample = false;
+        // A single edit does not silently bless the other stale imported wind field.
+        if(cp2.windGridSource){
+          cp2[field==="windFromDeg"?"windKt":"windFromDeg"]=null;
+          for(const other of root.querySelectorAll(`[data-path="cp.${parts[1]}.${field==="windFromDeg"?"windKt":"windFromDeg"}"]`))other.value="";
+          delete cp2.windGridSource;
+        }
+        cp2.windSource="";
         state.meta.sampleWeather = state.checkpoints.some((c) => c.windSample);
       }
       if (field === "tempC") cp2.tempSample = false;
@@ -2979,10 +3107,17 @@ ETA = ${leg.etaClock}` : ""}`
     root.querySelector("#prof-gph").value = saved.gph ?? "";
     root.querySelector("#prof-taxi").value = saved.taxiClimbGal ?? "";
     root.querySelector("#prof-usable").value = saved.usableGal ?? "";
-    root.querySelector("#prof-var").value = saved.variationWestDeg != null ? formatWest(saved.variationWestDeg) : "8W";
+    root.querySelector("#prof-var").value = variationField(saved.variationWestDeg);
     root.querySelector("#dlg-profile").showModal();
   }
   function saveProfileFromDialog() {
+    const rawVariation=root.querySelector("#prof-var").value;
+    if(rawVariation.trim() && parseVariation(rawVariation)==null){
+      showBanner("Profile not saved: variation must be 0° to 180° east or west.", true);
+      root.querySelector("#prof-var").setCustomValidity("Use 0° to 180° east or west, or leave blank.");
+      root.querySelector("#prof-var").reportValidity();
+      return;
+    }
     const profile = {
       version: 1,
       aircraftN: root.querySelector("#prof-n").value.trim(),
@@ -3046,16 +3181,15 @@ ETA = ${leg.etaClock}` : ""}`
     root.querySelector("#dlg-weather").showModal();
   }
   function weatherLinkHtml() {
-    const dep = (state.checkpoints[0].name || "KJQF").trim().toUpperCase();
-    const dest = (state.checkpoints[state.checkpoints.length - 1].name || "KAVL").trim().toUpperCase();
-    const ids = [dep, dest].filter((id) => /^[A-Z0-9]{3,4}$/.test(id)).map((id) => id.length === 3 ? `K${id}` : id);
-    const bbox = routeBbox(state.checkpoints) || "35.200,-82.800,35.700,-80.400";
+    const ids = routeAirportIds(state.checkpoints);
+    const bbox = routeBbox(state.checkpoints);
     const links = [
-      ["METARs", metarUrl(ids.length ? ids : ["KJQF"])],
-      ["FD wind/temp", windtempUrl()],
-      ...levelsForLog().map((level) => [`Wind grid ${level.altFt.toLocaleString()} ft`, windGridUrl(level.code, bbox)])
+      ...(ids.length ? [["METARs", metarUrl(ids)]] : []),
+      ...(bbox ? levelsForLog().map(level => [`Wind grid ${level.altFt.toLocaleString()} ft`, windGridUrl(level.code, bbox)]) : [])
     ];
-    return links.map(([label, url]) => `<div><a href="${esc2(url)}" target="_blank" rel="noopener">${esc2(label)}</a></div>`).join("");
+    return links.map(([label, url]) => `<div><a href="${esc2(url)}" target="_blank" rel="noopener">${esc2(label)}</a></div>`).join("")
+      + (bbox ? "" : "<p>Wind-grid links are unavailable until every route fix has a valid latitude and longitude. Enter verified winds manually in the meantime.</p>")
+      + '<div><a href="https://aviationweather.gov/gfa/" target="_blank" rel="noopener">NOAA Graphical Forecasts for Aviation</a></div>';
   }
   function levelsForLog() {
     const need = /* @__PURE__ */ new Set();
@@ -3080,20 +3214,26 @@ ETA = ${leg.etaClock}` : ""}`
   async function downloadWeather() {
     const status = root.querySelector("#wx-status");
     if (status) status.textContent = "Asking aviationweather.gov\u2026";
-    const dep = (state.checkpoints[0].name || "").trim().toUpperCase();
-    const dest = (state.checkpoints[state.checkpoints.length - 1].name || "").trim().toUpperCase();
-    const ids = [dep, dest].filter((id) => /^[A-Z0-9]{3,4}$/.test(id)).map((id) => id.length === 3 ? `K${id}` : id);
+    const ids = routeAirportIds(state.checkpoints);
     const bbox = routeBbox(state.checkpoints);
     const jobs = [];
     if (ids.length) jobs.push(fetchText(metarUrl(ids)).then((body) => ({ kind: "metar", body })));
-    jobs.push(fetchText(windtempUrl()).then((body) => ({ kind: "fd", body })));
+    if (!ids.length && !bbox) {
+      if (status) status.textContent = "Enter the departure or destination four-letter ICAO ID for METARs and verified coordinates for every fix to request winds.";
+      return;
+    }
     if (bbox) {
       for (const level of levelsForLog()) {
         jobs.push(fetchText(windGridUrl(level.code, bbox)).then((body) => ({ kind: "grid", level, body })));
       }
     }
     try {
+      const requestedRoute = weatherRouteKey();
       const results = await Promise.all(jobs);
+      if (requestedRoute !== weatherRouteKey()) {
+        if (status) status.textContent = "Route or altitude changed during the request; no weather applied.";
+        return;
+      }
       ingestResults(results);
     } catch (err) {
       const timedOut = err && err.message === "timeout";
@@ -3122,7 +3262,7 @@ ETA = ${leg.etaClock}` : ""}`
   function ingestResults(results) {
     const notes = [];
     let metars = null;
-    ui.fdStations = [];
+    const grids = [];
     for (const item of results) {
       let json = null;
       try {
@@ -3131,17 +3271,18 @@ ETA = ${leg.etaClock}` : ""}`
         json = null;
       }
       if (item.kind === "metar" && item.body.ok && Array.isArray(json)) metars = json;
-      if (item.kind === "fd") {
-        if (json && json.error) notes.push(describeWindtempError(json));
-        else if (item.body.ok) ui.fdStations = parseFdBulletin(item.body.text);
-      }
-      if (item.kind === "grid" && item.body.ok && json && Array.isArray(json.features) && json.features.length) {
-        ui.grids.set(item.level.altFt, json.features);
+      if (item.kind === "grid") {
+        const features = item.body.ok ? freshGridFeatures(json) : [];
+        if (features.length) grids.push({altFt:item.level.altFt,features});
+        else notes.push(`No time-verified grid returned at ${item.level.altFt.toLocaleString()} ft; no substitution.`);
       }
     }
-    applyAccumulatedWeather(metars, notes);
+    applyAccumulatedWeather(metars, notes, grids);
   }
-  function applyAccumulatedWeather(metars, extraNotes) {
+  function weatherRouteKey() {
+    return JSON.stringify(state.checkpoints.map(c => [c.name,c.lat,c.lon,c.altitudeFt]));
+  }
+  function applyAccumulatedWeather(metars, extraNotes, grids = []) {
     let next = state;
     const notes = [...extraNotes || []];
     if (metars) {
@@ -3149,11 +3290,11 @@ ETA = ${leg.etaClock}` : ""}`
       next = applied.log;
       notes.push(...applied.notes);
     }
-    const grids = [...ui.grids.entries()].map(([altFt, features]) => ({ altFt, features }));
-    if (grids.length || ui.fdStations.length) {
-      const applied = applyWinds(next, { grids, fdStations: ui.fdStations });
+    if (grids.length) {
+      const applied = applyWinds(next, { grids });
       next = applied.log;
       notes.push(...applied.notes);
+      if (!applied.windFills) notes.push("No current wind-grid data covers these legs and altitudes. Existing winds unchanged; verify manually.");
     }
     state = next;
     renderSheet();
@@ -3186,8 +3327,8 @@ ETA = ${leg.etaClock}` : ""}`
       showBanner(message, true);
       return;
     }
-    if (Array.isArray(json) && json[0] && (json[0].icaoId || json[0].rawOb)) {
-      applyAccumulatedWeather(json, []);
+    if ((Array.isArray(json) && json.some(x => x?.icaoId || x?.rawOb)) || (json && (json.icaoId || json.rawOb))) {
+      applyAccumulatedWeather(Array.isArray(json) ? json : [json], []);
       return;
     }
     if (json && (json.type === "FeatureCollection" || Array.isArray(json.features))) {
@@ -3196,25 +3337,33 @@ ETA = ${leg.etaClock}` : ""}`
         showBanner("Choose the altitude of this wind grid, then apply the paste again.", true);
         return;
       }
-      ui.grids.set(level.altFt, json.features || []);
-      applyAccumulatedWeather(null, []);
+      if (!routeBbox(state.checkpoints)) {
+        showBanner("Import blocked: enter valid coordinates for every route fix first.", true);
+        return;
+      }
+      const features = freshGridFeatures(json);
+      if (!features.length) {
+        showBanner("Import blocked: grid forecast valid time is absent or does not cover the current time. Enter verified winds manually.", true);
+        return;
+      }
+      const routeKey=weatherRouteKey();
+      if(ui.pastedGridRoute!==routeKey){ui.pastedGridRoute=routeKey;ui.grids.clear()}
+      ui.grids.set(level.altFt,features);
+      const layers=[...ui.grids.entries()].map(([altFt,features])=>({altFt,features}));
+      applyAccumulatedWeather(null, [], layers);
+      return;
+    }
+    const rawReports = text.split(/(?:=\s*|\r?\n)(?=(?:METAR\s+|SPECI\s+)?[A-Z][A-Z0-9]{3}\s+\d{6}Z)/i)
+      .map(line => line.trim()).filter(line => parseRawMetar(line));
+    if (rawReports.length) {
+      applyAccumulatedWeather(rawReports.map(rawOb => ({rawOb})), []);
       return;
     }
     if (/^FT\b/im.test(text) || /\b\d{4}[+-]\d{2}\b/.test(text)) {
-      ui.fdStations = parseFdBulletin(text);
-      if (!ui.fdStations.length) {
-        showBanner("That text did not contain an FD station line.", true);
-        return;
-      }
-      applyAccumulatedWeather(null, []);
+      showBanner("Legacy FD bulletins are not applied automatically. Check their station, forecast time and altitude and enter the verified values manually.", true);
       return;
     }
-    if (/\bA\d{4}\b/.test(text)) {
-      const ident = (state.checkpoints[0].name || "KJQF").toUpperCase();
-      applyAccumulatedWeather([{ icaoId: ident.length === 3 ? `K${ident}` : ident, rawOb: text }], []);
-      return;
-    }
-    showBanner("Paste a METAR, an FD wind bulletin, or wind-grid JSON from aviationweather.gov.", true);
+    showBanner("Paste a dated METAR or time-verified wind-grid JSON from aviationweather.gov.", true);
   }
   function openLibrary() {
     const name = root.querySelector("#lib-name");
@@ -3489,6 +3638,44 @@ ETA = ${leg.etaClock}` : ""}`
         model = keepModel;
         ui.selected = keepSel;
       }
+    }
+    {
+      const now=Date.UTC(2026,11,5,19,45), f=selfTestFixture();
+      const direct=build(g=>Object.assign(g.checkpoints[0],{courseManualDeg:337,windFromDeg:337,windKt:160,tasOverrideKt:115})).m;
+      check("6 Weather guardrails","160 kt direct headwind cannot generate a positive groundspeed",direct.legs[0].gs==null&&direct.problems.some(p=>/headwind leaves no groundspeed/.test(p.text)));
+      const base=build(g=>{g.plan.fuelOnBoardGal=20}).m;
+      check("6 Weather guardrails","short day-VFR fuel reports negative extra",near(base.fuel.requiredGal,26.0,.1)&&base.fuel.extraGal<0);
+      const night=build(g=>{g.plan.dayNight="night";g.plan.gph=11}).m;
+      check("6 Weather guardrails","night VFR at 11 GPH reserves 8.25 gal",near(night.fuel.farGal,8.25,1e-9));
+      const ok=applyMetars(f,[{rawOb:"METAR KISP 051930Z 27012G20KT 10SM FEW030 10/M02 A3001"}],now);
+      const same=applyMetars(f,[{rawOb:"KISP 051930Z 00000KT 10SM CLR M03/M08 A2992="}],now);
+      const vrb=applyMetars(f,[{rawOb:"SPECI KISP 051930Z VRB05KT 10SM CLR M03/M08 A3001"}],now);
+      const other=applyMetars(f,[{rawOb:"METAR KJFK 051930Z 27012KT 10SM FEW030 10/M02 A2962"}],now);
+      const old=applyMetars(f,[{rawOb:"METAR KISP 051230Z 27012KT 10SM FEW030 10/M02 A2962"}],now);
+      const mismatch=applyMetars(f,[{icaoId:"KISP",rawOb:"KJFK 051930Z 27012KT 10SM FEW030 10/M02 A2962"}],now);
+      const json=applyMetars(f,[{icaoId:"KISP",obsTime:Date.UTC(2026,11,5,19,30)/1000,rawOb:"KISP 051930Z 27012KT 10SM FEW030 10/M02 A3001"}],now);
+      check("6 Weather guardrails","matching raw METAR applies altimeter, gust and OAT",ok.altimeter===30.01&&ok.notes.join().includes("gust 20 kt, 10°C"));
+      check("6 Weather guardrails","calm and negative OAT decode",same.altimeter===29.92&&same.notes.join().includes("calm, -3°C"));
+      check("6 Weather guardrails","VRB decodes without substituting a direction",vrb.notes.join().includes("variable at 5 kt"));
+      check("6 Weather guardrails","wrong station, stale reports and mismatched metadata never overwrite departure pressure",[other,old,mismatch].every(r=>r.altimeter==null&&r.log.plan.altimeterInHg===f.plan.altimeterInHg));
+      check("6 Weather guardrails","matching JSON timestamp and raw station apply",json.altimeter===30.01);
+      check("6 Weather guardrails","date resolves reliably across month boundary",latestMetarMonthStamp("302355Z",Date.UTC(2026,11,1,0,5))===Date.UTC(2026,10,30,23,55));
+      check("6 Weather guardrails","every route fix needs valid coordinates",""+routeBbox(f.checkpoints)==="null");
+      const pts=[{lat:40.8,lon:-73.1},{lat:41.6,lon:-73.9}];
+      check("6 Weather guardrails","coordinate route has its own NY bounds",routeBbox(pts)==="40.550,-74.150,41.850,-72.850");
+      const mkGrid=(t)=>({validTime:t,features:[{geometry:{coordinates:[-73.1,40.8]},properties:{wdir:290,wspd:12}}]});
+      check("6 Weather guardrails","unverified forecast time and wrong grid geography are rejected",freshGridFeatures(mkGrid(null),now).length===0&&freshGridFeatures(mkGrid(new Date(now).toISOString()),now).length===1&&sampleWindGrid(mkGrid(new Date(now).toISOString()),35.5,-82.5)==null);
+      const out = build(g=>{g.checkpoints[0].variationWestDeg="200W";}).m.legs[0];
+      check("7 Angle and terrain guardrails","invalid variation never inherits another value or yields MH/CH",out.varSource==="invalid"&&out.mhRounded==null&&out.chRounded==null&&out.gs>0&&parseVariation("200W")==null);
+      check("7 Angle and terrain guardrails","impossible true course and wind directions block results",build(g=>{g.checkpoints[0].courseManualDeg=361}).m.legs[0].gs==null&&build(g=>{g.checkpoints[0].windFromDeg=-40}).m.legs[0].gs==null);
+      check("7 Angle and terrain guardrails","360° remains valid and wraps to north",build(g=>{g.checkpoints[0].courseManualDeg=360;g.checkpoints[0].windFromDeg=360}).m.legs[0].tcExact===0);
+      const stale=build(g=>{g.checkpoints[0].windGridSource={validAt:Date.now()-7200000,leg:weatherLegKey(g.checkpoints[0],g.checkpoints[1])}}).m;
+      const moved=build(g=>{g.checkpoints[0].windGridSource={validAt:Date.now(),leg:weatherLegKey(g.checkpoints[0],g.checkpoints[1])};g.checkpoints[0].altitudeFt=8500}).m;
+      check("7 Angle and terrain guardrails","expired grid and changed altitude block time/fuel",[stale,moved].every(m=>m.totals.eteMin==null&&m.problems.some(p=>p.field==="wind forecast")));
+      const deviation=build(g=>{g.plan.deviationCard[0]="220"}).m.legs[0];
+      check("7 Angle and terrain guardrails","invalid deviation blanks CH without hiding MH",deviation.mhRounded!=null&&deviation.chRounded==null);
+      const below=build(g=>{g.checkpoints[0].altitudeFt=4500;g.checkpoints[0].terrainFt=5500}).m;
+      check("7 Angle and terrain guardrails","entered terrain at or above the planned altitude blocks ETA/fuel",below.totals.eteMin==null&&below.fuel.requiredGal==null&&below.problems.some(p=>p.field==="terrain clearance"));
     }
     const failed = results.filter((r) => !r.ok);
     window.__selftest = { total: results.length, passed: results.length - failed.length, failed: failed.length, results };
